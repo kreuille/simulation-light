@@ -278,8 +278,9 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <p class="note" id="mpDetForceNote"></p>
   </section>
 
-  <div data-only="mono">
-  <span class="section-mark">4 · Résultats de la simulation</span>
+  <div>
+  <div id="mpMonoHead" class="section-mark" data-only="multi" style="color:var(--accent);margin-top:6px"></div>
+  <span class="section-mark" data-only="mono">4 · Résultats de la simulation</span>
   <section class="verdicts" id="verdicts" aria-label="Résultats de détection des pannes"></section>
 
   <style id="m3d-css">
@@ -320,7 +321,7 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
   .m3d-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;color:#aeb9d2;font-weight:500}
   @media(max-width:640px){#m3dstage{height:330px}.m3d-hud{font-size:11px}.m3d-sens{min-width:150px;grid-template-columns:auto 44px auto}}
   </style>
-  <section class="panel" aria-label="Vue machine 3D">
+  <section class="panel" aria-label="Vue machine 3D" data-only="mono">
     <h2 id="m3dh2">Vue machine 3D (temps réel)</h2>
     <p class="note" id="m3ddesc"></p>
     <div id="m3dwrap">
@@ -1261,7 +1262,8 @@ Object.assign(I18N,{
 "4 cellules du bac (N)":["4 vat cells (N)","4 个料槽传感器 (N)"],
 "CdG décalé {d} mm":["CoG shifted {d} mm","重心偏移 {d} mm"],
 "Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Les profils (machine, résine, procédé, application) et les parasites, réglés plus haut, sont partagés par toutes les plateformes. Chaque plateforme a son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The profiles (machine, resin, process, application) and the parasites, set above, are shared by every platform. Each platform has its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方设置的配置（机型、树脂、工艺、应用）与干扰由所有平台共享。每个平台有各自的故障（可同时发生）和各自的尺寸。"],
-"Plateforme affichée : #{k}. Ci-dessous : ce que le banc partagé (Z + 4 cellules) reconstruit pour cette plateforme, comparé à la vérité qu'une cellule dédiée verrait, et si la détection réussit. Le bouton « Ouvrir en mode une plateforme » rejoue CETTE plateforme dans la vue complète (3D, stabilisation, pic, compression, bac), exactement comme en mono. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Showing platform #{k}. Below: what the shared bench (Z + 4 cells) reconstructs for this platform, compared to the truth a dedicated cell would see, and whether detection succeeds. The “Open in single-platform mode” button replays THIS platform in the full view (3D, settling, peak, compression, vat), exactly like single-platform mode. Its fault and size are set in the editor above.","显示平台 #{k}。下方：共享台架（Z + 4 个传感器）为该平台重建的结果，与专用传感器所见的真实情况对比，以及检测是否成功。“以单平台模式打开”按钮会在完整视图（3D、稳定、峰值、压缩、料槽）中重放该平台，与单平台模式完全一致。其故障和尺寸在上方编辑器中设置。"],
+"Plateforme affichée : #{k}. D'abord la comparaison banc partagé (Z + 4 cellules) vs cellule dédiée. Puis, plus bas, TOUTE l'analyse d'une plateforme (résultats, force du cycle, stabilisation, pic, compression, localisation, contrôle du bac, planéité) recalculée pour CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Showing platform #{k}. First, the shared-bench (Z + 4 cells) vs dedicated-cell comparison. Then, further down, the WHOLE single-platform analysis (results, cycle force, settling, peak, compression, localization, vat check, flatness) recomputed for THIS platform, exactly like single-platform mode. Its fault and size are set in the editor above.","显示平台 #{k}。先是共享台架（Z + 4 个传感器）与专用传感器的对比。然后，在下方，针对该平台重新计算的整套单平台分析（结果、周期力、稳定、峰值、压缩、定位、料槽检查、平整度），与单平台模式完全一致。其故障和尺寸在上方编辑器中设置。"],
+"Analyse complète de la plateforme #{k} — ce qu’une cellule dédiée mesurerait":["Full analysis of platform #{k} — what a dedicated cell would measure","平台 #{k} 的完整分析——专用传感器所测结果"],
 "Ouvrir cette plateforme en mode « une plateforme » (analyse complète)":["Open this platform in single-platform mode (full analysis)","以单平台模式打开该平台（完整分析）"],
 "(la vue mono utilise la taille de base ; ici {s}×)":["(single-platform view uses the base size; here {s}×)","（单平台视图使用基础尺寸；此处为 {s}×）"],
 "Plateforme analysée en détail":["Platform analysed in detail","详细分析的平台"],
@@ -1645,7 +1647,7 @@ $('copyJson').addEventListener('click',async()=>{const t=JSON.stringify(bundle()
 $('applyJson').addEventListener('click',()=>{try{applyBundle(JSON.parse($('pasteJson').value));setCopyMsg('Jeu de profils appliqué.')}catch(e){setCopyMsg('JSON illisible : vérifie le texte collé.')}});
 
 /* ---- Textes fixes de la page ---- */
-const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn','tabMono','tabMulti','mpOverviewH','mpDetailH','mpDetailNote','mpTabs','mpNo','mpMap','mpCmp','mpVerdict','mpDetVerdict','mpDetForceNote','mpm3dcells']);
+const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn','tabMono','tabMulti','mpOverviewH','mpDetailH','mpDetailNote','mpMonoHead','mpTabs','mpNo','mpMap','mpCmp','mpVerdict','mpDetVerdict','mpDetForceNote','mpm3dcells']);
 const STATIC=[];
 (function collect(){
   const walk=el=>{
@@ -1777,12 +1779,17 @@ function renderMpTabs(n){
     h+='<button type="button" role="tab" class="mptab'+(k===mpAnalyze?' on':'')+(bad?' faulty':'')+'" data-mk="'+k+'" aria-selected="'+(k===mpAnalyze)+'">'+T('plateforme #{k}',{k})+'</button>';
   }
   box.innerHTML=h;
-  const dn=$('mpDetailNote');if(dn)dn.innerHTML=T("Plateforme affichée : #{k}. Ci-dessous : ce que le banc partagé (Z + 4 cellules) reconstruit pour cette plateforme, comparé à la vérité qu'une cellule dédiée verrait, et si la détection réussit. Le bouton « Ouvrir en mode une plateforme » rejoue CETTE plateforme dans la vue complète (3D, stabilisation, pic, compression, bac), exactement comme en mono. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
+  const dn=$('mpDetailNote');if(dn)dn.innerHTML=T("Plateforme affichée : #{k}. D'abord la comparaison banc partagé (Z + 4 cellules) vs cellule dédiée. Puis, plus bas, TOUTE l'analyse d'une plateforme (résultats, force du cycle, stabilisation, pic, compression, localisation, contrôle du bac, planéité) recalculée pour CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
+  mpMonoHead();
 }
 // Choisit la plateforme analysée (multi) : surligne l'onglet et recalcule toute l'analyse détaillée.
 function setAnalyze(k){
-  mpAnalyze=k;const n=+($('mpN')?$('mpN').value:0)||mpFaults.length;renderMpTabs(n);drawMpDetail();
+  mpAnalyze=k;const n=+($('mpN')?$('mpN').value:0)||mpFaults.length;renderMpTabs(n);
+  if(mpBaseP){STATE=runAll(mpPlatP(k-1,mpBaseP));renderMonoPanels();}   // tous les panneaux mono recalculés pour CETTE plateforme
+  drawMpDetail();mpMonoHead();
 }
+// Titre du bloc « analyse mono complète » en vue multi (quelle plateforme est détaillée).
+function mpMonoHead(){const e=$('mpMonoHead');if(!e)return;e.textContent=T('Analyse complète de la plateforme #{k} — ce qu’une cellule dédiée mesurerait',{k:Math.max(1,mpAnalyze)});}
 // Ouvre UNE plateforme dans la vue « une plateforme » : on y applique son défaut et sa couche,
 // puis on bascule en mono — l'analyse complète (résultats, 3D, stabilisation, pic, compression, bac) devient celle de cette plateforme.
 function openInMono(k){
@@ -1878,6 +1885,16 @@ function cornerLabel(dx,dy){
         v=dy>0.04?T('arrière'):(dy<-0.04?T('avant'):'');
   return [v,h].filter(Boolean).join('-');
 }
+// Profil complet d'UNE plateforme (k, 0-based) : base commune + défaut, couche et taille propres.
+// Utilisé à la fois par computeMulti (reconstruction) et par l'analyse mono détaillée inline.
+function mpPlatP(k,base){
+  base=base||mpBaseP||readP();
+  const nl=base.geom.areas.length,sz=+(mpSizes[k]||1);
+  const P=clone(base);P.scen=mpFaults[k]||'normal';P.seed=(base.seed||1)*131+k*17+3;
+  P.L=Math.max(2,Math.min(nl-1,Math.round(+(mpLayers[k]||base.L))));
+  P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
+  return P;
+}
 function computeMulti(){
   if(!STATE||!STATE.p||!$('mpN'))return;
   const n=+$('mpN').value,o=$('mpNo');if(o)o.textContent=n;
@@ -1887,10 +1904,8 @@ function computeMulti(){
   const sizes=[],sims=[],Fk=[],peak=[],faults=[],golds=[],Ls=[];
   for(let k=0;k<n;k++){
     const sz=+(mpSizes[k]||1),scen=mpFaults[k]||'normal';
-    const P=clone(base);P.scen=scen;P.seed=(base.seed||1)*131+k*17+3;
-    P.L=Math.max(2,Math.min(nl-1,Math.round(+(mpLayers[k]||base.L))));   // couche du défaut, propre à chaque plateforme
+    const P=mpPlatP(k,base);   // même profil que l'analyse mono inline (défaut, couche, taille propres à la plateforme)
     Ls.push(P.L);
-    P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
     const sim=simulate(P);sizes.push(sz);sims.push(sim);Fk.push(sim.F);faults.push(scen);
     const pk=new Array(nl).fill(0);for(let i=0;i<sim.F.length;i++){const ly=sim.LY[i];if(ly>=0&&ly<nl&&sim.PH[i]===1&&sim.F[i]>pk[ly])pk[ly]=sim.F[i];}
     peak.push(pk);
@@ -2108,8 +2123,10 @@ function drawMpDetail(){
     series:[{x:tx,y:yb,c:'--s-vat',w:1.6},{x:tx,y:ya,c:'--s-true',w:1.8}]});
   const dn2=$('mpDetForceNote');if(dn2)dn2.textContent=T('Couche {l}. Turquoise : force reconstruite par le banc partagé (Z + 4 cellules). Gris : force vraie qu’une cellule dédiée mesurerait. L’écart entre les deux explique les détections manquées ou les fausses alertes.',{l:Lsel+1});
 }
-function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
-function run(){outputs();const base=readP();mpBaseP=base;STATE=runAll(base);renderAll()}
+// Tous les panneaux d'analyse mono (pilotés par STATE) : en mono c'est la pièce réglée, en multi la plateforme sélectionnée.
+function renderMonoPanels(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();}
+function renderAll(){renderMonoPanels();mpSchedule()}
+function run(){outputs();const base=readP();mpBaseP=base;STATE=runAll(VIEW==='multi'?mpPlatP(Math.max(1,mpAnalyze)-1,base):base);renderAll()}
 let tmr;const deb=()=>{outputs();clearTimeout(tmr);tmr=setTimeout(run,180)};
 $('pm').addEventListener('change',e=>selectPreset('machine',e.target.value));
 $('pr').addEventListener('change',e=>selectPreset('resin',e.target.value));
