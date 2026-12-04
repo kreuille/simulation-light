@@ -248,7 +248,7 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
     <div id="mpm3dstage">
       <canvas id="mpm3dcanvas"></canvas>
-      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div></div>
+      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div><div class="m3d-card" id="mpm3dcells"></div></div>
       <div class="m3d-scope"><canvas id="mpm3dscope" width="300" height="130"></canvas></div>
       <div class="m3d-fallback" id="mpm3dfallback" hidden></div>
     </div>
@@ -266,8 +266,15 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <h3 id="mpDetailH">Analyse détaillée par plateforme</h3>
     <p class="note" id="mpDetailNote">Choisis une plateforme : tous les panneaux d'analyse ci-dessous (résultats, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme.</p>
     <div class="mptabs" id="mpTabs" role="tablist" aria-label="Plateforme analysée"></div>
+    <div id="mpDetVerdict"></div>
+    <div class="two">
+      <div class="sub-panel"><h3 id="mpDetPeakH">Pic d'arrachement par couche — vraie vs reconstruite</h3><canvas id="mpDetPeak" aria-label="Pic vrai vs reconstruit"></canvas></div>
+      <div class="sub-panel"><h3 id="mpDetForceH">Force pendant une couche — vraie vs reconstruite</h3><canvas id="mpDetForce" aria-label="Force vraie vs reconstruite"></canvas></div>
+    </div>
+    <p class="note" id="mpDetForceNote"></p>
   </section>
 
+  <div data-only="mono">
   <span class="section-mark">4 · Résultats de la simulation</span>
   <section class="verdicts" id="verdicts" aria-label="Résultats de détection des pannes"></section>
 
@@ -477,6 +484,8 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
       </div>
     </details>
   </section>
+
+  </div>
 
   <section class="panel" aria-label="Données réelles" data-only="mono">
     <span class="section-mark">5 · Données réelles et recalage</span>
@@ -1191,8 +1200,28 @@ Object.assign(I18N,{
 "Multi-plateforme":["Multi-platform","多平台"],
 "Vue d'ensemble — toutes les plateformes":["Overview — all platforms","总览 — 所有平台"],
 "Analyse détaillée par plateforme":["Detailed analysis per platform","各平台详细分析"],
+"Pic d'arrachement par couche — vraie vs reconstruite":["Peel peak per layer — true vs reconstructed","逐层剥离峰值 — 真实对比重建"],
+"Force pendant une couche — vraie vs reconstruite":["Force during one layer — true vs reconstructed","单层期间的力 — 真实对比重建"],
+"temps (s)":["time (s)","时间 (s)"],
+"Cellule dédiée (idéale)":["Dedicated cell (ideal)","专用传感器（理想）"],
+"capteur par plateforme":["one sensor per platform","每平台一个传感器"],
+"Banc partagé (Z + bac reconstruit)":["Shared bench (Z + vat, reconstructed)","共享台架（Z + 料槽，重建）"],
+"ce que mesure le vrai banc":["what the real bench measures","真实台架所测量的"],
+"Défaut détecté (couche {l})":["Fault detected (layer {l})","检测到故障（第 {l} 层）"],
+"Défaut manqué":["Fault missed","漏检故障"],
+"{n} fausse(s) alerte(s)":["{n} false alarm(s)","{n} 次误报"],
+"Aucune fausse alerte":["No false alarm","无误报"],
+"Défaut réel : {f}":["Actual fault: {f}","实际故障：{f}"],
+"→ Le banc partagé (4 cellules) RATE ce défaut que seule une cellule dédiée verrait.":["→ The shared bench (4 cells) MISSES this fault that only a dedicated cell would see.","→ 共享台架（4 个传感器）漏检了此故障，只有专用传感器才能发现。"],
+"→ Le banc partagé détecte bien ce défaut à partir des mesures globales.":["→ The shared bench detects this fault from the global measurements.","→ 共享台架能从全局测量中检测到此故障。"],
+"→ Défaut difficile : même une cellule dédiée ne le détecte pas nettement ici.":["→ Hard fault: even a dedicated cell does not clearly detect it here.","→ 难检故障：此处即便专用传感器也无法清晰检测。"],
+"→ La reconstruction partagée déclenche une fausse alerte sur cette plateforme saine.":["→ The shared reconstruction raises a false alarm on this healthy platform.","→ 共享重建在此正常平台上触发了误报。"],
+"→ Pas de fausse alerte : la plateforme saine est bien vue comme saine.":["→ No false alarm: the healthy platform is correctly seen as healthy.","→ 无误报：正常平台被正确判定为正常。"],
+"Couche {l}. Turquoise : force reconstruite par le banc partagé (Z + 4 cellules). Gris : force vraie qu’une cellule dédiée mesurerait. L’écart entre les deux explique les détections manquées ou les fausses alertes.":["Layer {l}. Turquoise: force reconstructed by the shared bench (Z + 4 cells). Grey: true force a dedicated cell would measure. The gap between them explains missed detections or false alarms.","第 {l} 层。青色：共享台架（Z + 4 个传感器）重建的力。灰色：专用传感器所测的真实力。两者之差解释了漏检或误报。"],
+"4 cellules du bac (N)":["4 vat cells (N)","4 个料槽传感器 (N)"],
+"CdG décalé {d} mm":["CoG shifted {d} mm","重心偏移 {d} mm"],
 "Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Les profils (machine, résine, procédé, application) et les parasites, réglés plus haut, sont partagés par toutes les plateformes. Chaque plateforme a son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The profiles (machine, resin, process, application) and the parasites, set above, are shared by every platform. Each platform has its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方设置的配置（机型、树脂、工艺、应用）与干扰由所有平台共享。每个平台有各自的故障（可同时发生）和各自的尺寸。"],
-"Plateforme affichée : #{k}. Tous les panneaux d'analyse ci-dessous (résultats, vue machine, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Showing platform #{k}. Every analysis panel below (results, machine view, curves, settling, peel peak, compression, vat) shows THIS platform, exactly like single-platform mode. Its fault and size are set in the editor above.","显示平台 #{k}。下方所有分析面板（结果、机器视图、曲线、稳定、剥离峰值、压缩、料槽）均显示该平台，与单平台模式完全相同。其故障和尺寸在上方编辑器中设置。"],
+"Plateforme affichée : #{k}. Ci-dessous : ce que le banc partagé (Z + 4 cellules) reconstruit pour cette plateforme, comparé à la vérité qu'une cellule dédiée verrait, et si la détection réussit. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Showing platform #{k}. Below: what the shared bench (Z + 4 cells) reconstructs for this platform, compared to the truth a dedicated cell would see, and whether detection succeeds. Its fault and size are set in the editor above.","显示平台 #{k}。下方：共享台架（Z + 4 个传感器）为该平台重建的结果，与专用传感器所见的真实情况对比，以及检测是否成功。其故障和尺寸在上方编辑器中设置。"],
 "Plateforme analysée en détail":["Platform analysed in detail","详细分析的平台"],
 "— vue mono (config partagée)":["— single view (shared config)","— 单视图（共享配置）"],
 "plateforme #{k}":["platform #{k}","平台 #{k}"],
@@ -1574,7 +1603,7 @@ $('copyJson').addEventListener('click',async()=>{const t=JSON.stringify(bundle()
 $('applyJson').addEventListener('click',()=>{try{applyBundle(JSON.parse($('pasteJson').value));setCopyMsg('Jeu de profils appliqué.')}catch(e){setCopyMsg('JSON illisible : vérifie le texte collé.')}});
 
 /* ---- Textes fixes de la page ---- */
-const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn','tabMono','tabMulti','mpOverviewH','mpDetailH','mpDetailNote','mpTabs','mpNo','mpMap','mpCmp','mpVerdict']);
+const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn','tabMono','tabMulti','mpOverviewH','mpDetailH','mpDetailNote','mpTabs','mpNo','mpMap','mpCmp','mpVerdict','mpDetVerdict','mpDetForceNote','mpm3dcells']);
 const STATIC=[];
 (function collect(){
   const walk=el=>{
@@ -1696,12 +1725,6 @@ let mpTimer=null,mpState=null,MV3D=null;
 // Vue courante : 'mono' = une plateforme (page d'origine), 'multi' = plateforme sélectionnée parmi N.
 // mpAnalyze : en multi, numéro (1..N) de la plateforme dont l'analyse détaillée est affichée ; 0 en mono.
 let VIEW='mono',mpAnalyze=0,mpBaseP=null;
-// Profil d'une plateforme : profil partagé + défaut/taille/graine de la plateforme #k (identique à computeMulti).
-function mpProfile(k,base){
-  const P=clone(base);P.scen=mpFaults[k-1]||'normal';P.seed=(base.seed||1)*131+(k-1)*17+3;
-  const sz=+(mpSizes[k-1]||1);P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
-  return P;
-}
 // Onglets « plateforme analysée » #1..#N ; surligne l'active, marque en rouge les plateformes en défaut.
 function renderMpTabs(n){
   const box=$('mpTabs');if(!box)return;
@@ -1712,11 +1735,11 @@ function renderMpTabs(n){
     h+='<button type="button" role="tab" class="mptab'+(k===mpAnalyze?' on':'')+(bad?' faulty':'')+'" data-mk="'+k+'" aria-selected="'+(k===mpAnalyze)+'">'+T('plateforme #{k}',{k})+'</button>';
   }
   box.innerHTML=h;
-  const dn=$('mpDetailNote');if(dn)dn.innerHTML=T("Plateforme affichée : #{k}. Tous les panneaux d'analyse ci-dessous (résultats, vue machine, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
+  const dn=$('mpDetailNote');if(dn)dn.innerHTML=T("Plateforme affichée : #{k}. Ci-dessous : ce que le banc partagé (Z + 4 cellules) reconstruit pour cette plateforme, comparé à la vérité qu'une cellule dédiée verrait, et si la détection réussit. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
 }
 // Choisit la plateforme analysée (multi) : surligne l'onglet et recalcule toute l'analyse détaillée.
 function setAnalyze(k){
-  mpAnalyze=k;const n=+($('mpN')?$('mpN').value:0)||mpFaults.length;renderMpTabs(n);run();
+  mpAnalyze=k;const n=+($('mpN')?$('mpN').value:0)||mpFaults.length;renderMpTabs(n);drawMpDetail();
 }
 // Bascule entre la vue « une plateforme » et la vue « multi-plateforme ».
 function setView(v){
@@ -1829,9 +1852,12 @@ function computeMulti(){
   let cx=bx,cy=by,cs=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=peak[k][lref];cs+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
   if(cs>1e-3){cx=sx/cs;cy=sy/cs;}
   const shift=Math.hypot(cx-bx,cy-by);
+  // Pic d'arrachement reconstruit (banc partagé) par couche, pour comparer à la vraie force par plateforme.
+  const peakHat=Array.from({length:n},()=>new Array(nl).fill(0));
+  for(let k=0;k<n;k++){const PH=sims[k].PH,LY=sims[k].LY;for(let i=0;i<Ns;i++){const ly=LY[i];if(ly>=0&&ly<nl&&PH[i]===1&&Fhat[k][i]>peakHat[k][ly])peakHat[k][ly]=Fhat[k][i];}}
   const m0=sims[0],playT=m0.T[m0.T.length-1]||1,layerH=(base.proc&&base.proc.layerH)||0.05;
-  mpState={n,pos,nl,peak,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,
-    motion:{T:m0.T,Z:m0.Z,PH:m0.PH,LY:m0.LY},playT,layerH,scZ,scC};
+  mpState={n,pos,nl,peak,peakHat,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,
+    Fk,Fhat,motion:{T:m0.T,Z:m0.Z,PH:m0.PH,LY:m0.LY},playT,layerH,scZ,scC};
   drawMulti();if(MV3D)MV3D.sync();
 }
 function drawMulti(){
@@ -1892,9 +1918,54 @@ function drawMulti(){
       '<tr style="color:var(--muted)"><th '+cell+'>#</th><th '+cell+'>'+T('taille')+'</th><th '+cell+'>'+T('défaut réel')+'</th><th '+cell+' >'+T('cellule / plateforme')+'</th><th '+cell+'>'+T('Z + bac')+'</th></tr>'+rows+'</table></div>'+
       '<p class="note" style="margin-top:8px">'+T('Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.',{g:detG,s:detS,t:nF,fa:faS,e:fmt(errRms.reduce((a,b)=>a+b,0)/n*100,0)})+'</p>';
   }
+  drawMpDetail();
+}
+// Analyse détaillée de la plateforme sélectionnée : force VRAIE (cellule dédiée idéale) vs RECONSTRUITE (banc partagé Z+bac) + les deux verdicts.
+function drawMpDetail(){
+  const s=mpState;if(!s||!$('mpDetPeak'))return;
+  const k=Math.min(Math.max(1,mpAnalyze),s.n)-1,nl=s.nl,fault=s.faults[k]||'normal',isF=fault!=='normal';
+  const lab={normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film',align:'désaligné',residue0:'résidu avant'};
+  // --- deux verdicts : cellule dédiée (idéale) vs banc partagé (reconstruit) ---
+  const vcard=(title,sub,v)=>{
+    let st,cls;
+    if(isF){if(v.first!==null){st=T('Défaut détecté (couche {l})',{l:v.first+1});cls='--ok';}else{st=T('Défaut manqué');cls='--bad';}}
+    else{if(v.fa>0){st=T('{n} fausse(s) alerte(s)',{n:v.fa});cls='--bad';}else{st=T('Aucune fausse alerte');cls='--ok';}}
+    return '<div class="sub-panel" style="flex:1;min-width:210px"><div class="note">'+title+'</div><div style="font:600 13px var(--f-mono);color:var(--muted);margin:1px 0 5px">'+sub+'</div><b style="color:var('+cls+')">'+st+'</b></div>';
+  };
+  const dv=$('mpDetVerdict');
+  if(dv){
+    const g=s.golds[k],sh=s.shareds[k];
+    let concl;
+    if(isF)concl=(g.first!==null&&sh.first===null)?T('→ Le banc partagé (4 cellules) RATE ce défaut que seule une cellule dédiée verrait.')
+      :(sh.first!==null?T('→ Le banc partagé détecte bien ce défaut à partir des mesures globales.'):T('→ Défaut difficile : même une cellule dédiée ne le détecte pas nettement ici.'));
+    else concl=(sh.fa>0)?T('→ La reconstruction partagée déclenche une fausse alerte sur cette plateforme saine.'):T('→ Pas de fausse alerte : la plateforme saine est bien vue comme saine.');
+    dv.innerHTML='<div class="row" style="gap:12px;align-items:stretch;margin-top:8px">'+
+      vcard(T('Cellule dédiée (idéale)'),T('capteur par plateforme'),g)+
+      vcard(T('Banc partagé (Z + bac reconstruit)'),T('ce que mesure le vrai banc'),sh)+
+      '</div><p class="note" style="margin-top:6px"><b>'+T('Défaut réel : {f}',{f:T(lab[fault]||fault)})+'.</b> '+concl+'</p>';
+  }
+  // --- pic d'arrachement par couche : vrai vs reconstruit ---
+  const xs=Array.from({length:nl},(_,l)=>l+1);
+  let ymax=1;for(let l=0;l<nl;l++){ymax=Math.max(ymax,s.peak[k][l],s.peakHat[k][l]);}ymax*=1.1;
+  const Lf=(isF&&s.L>=0&&s.L<nl)?s.L:-1;
+  plot($('mpDetPeak'),{h:230,xmin:1,xmax:nl,ymin:0,ymax,ylabel:T("Pic (N)"),xlabel:T('couche'),
+    series:[{x:xs,y:s.peakHat[k],c:'--s-vat',w:2,dots:2},{x:xs,y:s.peak[k],c:'--s-true',w:2}],
+    vlines:Lf>=0?[{x:Lf+1,c:'--bad',label:T('défaut')}]:[]});
+  // --- force pendant une couche : vraie vs reconstruite ---
+  const Lsel=(isF&&s.L>=0&&s.L<nl)?s.L:(function(){let b=0,bv=-1;for(let l=0;l<nl;l++)if(s.peak[k][l]>bv){bv=s.peak[k][l];b=l;}return b;})();
+  const T_=s.motion.T,LY=s.motion.LY,Fk=s.Fk[k],Fh=s.Fhat[k];
+  let i0=-1,i1=-1;for(let i=0;i<LY.length;i++){if(LY[i]===Lsel){if(i0<0)i0=i;i1=i;}}
+  if(i0<0){i0=0;i1=Math.min(LY.length-1,200);}
+  const pad=Math.round((i1-i0)*0.15)+2;i0=Math.max(0,i0-pad);i1=Math.min(LY.length-1,i1+pad);
+  const tx=[],ya=[],yb=[];let fmin=1e9,fmax=-1e9;
+  for(let i=i0;i<=i1;i++){const t=T_[i];tx.push(t);ya.push(Fk[i]);yb.push(Fh[i]);fmin=Math.min(fmin,Fk[i],Fh[i]);fmax=Math.max(fmax,Fk[i],Fh[i]);}
+  const t0=tx[0],t1=tx[tx.length-1]||t0+1,fp=(fmax-fmin)*0.12+0.5;
+  plot($('mpDetForce'),{h:230,xmin:t0,xmax:t1,ymin:fmin-fp,ymax:fmax+fp,ylabel:T('Force (N)'),xlabel:T('temps (s)'),
+    series:[{x:tx,y:yb,c:'--s-vat',w:1.6},{x:tx,y:ya,c:'--s-true',w:1.8}]});
+  const dn2=$('mpDetForceNote');if(dn2)dn2.textContent=T('Couche {l}. Turquoise : force reconstruite par le banc partagé (Z + 4 cellules). Gris : force vraie qu’une cellule dédiée mesurerait. L’écart entre les deux explique les détections manquées ou les fausses alertes.',{l:Lsel+1});
 }
 function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
-function run(){outputs();const base=readP();mpBaseP=base;STATE=runAll((mpAnalyze>0&&mpFaults.length>=mpAnalyze)?mpProfile(mpAnalyze,base):base);renderAll()}
+function run(){outputs();const base=readP();mpBaseP=base;STATE=runAll(base);renderAll()}
 let tmr;const deb=()=>{outputs();clearTimeout(tmr);tmr=setTimeout(run,180)};
 $('pm').addEventListener('change',e=>selectPreset('machine',e.target.value));
 $('pr').addEventListener('change',e=>selectPreset('resin',e.target.value));
@@ -2443,7 +2514,7 @@ function initMultiView(){
   const hasT=(typeof THREE!=='undefined')&&!!cv.getContext;
   const SPEEDS=[['×0.25',0.25],['×1',1],['×10',10],['×100',100],['×Max','max']];
   const MV={tcur:0,playing:true,speed:10,playT:1,nl:0,SC:0.01,built:false,sig:'',parts:[],cam:{az:0.72,el:0.42,rad:4.4},lastRAF:0,layerStart:[],speedBuilt:false,drag:null,lastW:0,lastH:0,curLy:0,curPh:4};
-  let renderer,scene,camera,plate,screenM,resinM,resinSurf,vatGrp,liftGroup,partGroup,uvLight;
+  let renderer,scene,camera,plate,screenM,resinM,resinSurf,vatGrp,liftGroup,partGroup,uvLight,cog;
   const boxGeo=hasT?new THREE.BoxGeometry(1,1,1):null;
   function build(){
     renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
@@ -2461,6 +2532,11 @@ function initMultiView(){
     plate=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xc9d3e8,metalness:0.2,roughness:0.3,transparent:true,opacity:0.22,depthWrite:false}));liftGroup.add(plate);
     partGroup=new THREE.Group();scene.add(partGroup);
     uvLight=new THREE.PointLight(0x9b5cff,0,7);uvLight.position.set(0,0.7,0);scene.add(uvLight);
+    // Marqueur du centre de gravité mesuré par les 4 cellules du bac (bille + tige turquoise).
+    const cogMat=new THREE.MeshBasicMaterial({color:0x4ad5c0});cog=new THREE.Group();
+    const sph=new THREE.Mesh(new THREE.SphereGeometry(0.055,16,12),cogMat);sph.position.y=0.26;
+    const pin=new THREE.Mesh(new THREE.CylinderGeometry(0.007,0.007,0.26,8),cogMat);pin.position.y=0.13;
+    cog.add(sph);cog.add(pin);cog.visible=false;scene.add(cog);
     MV.built=true;
   }
   function rebuild(){
@@ -2509,6 +2585,10 @@ function initMultiView(){
     }
     plate.position.y=maxH+0.03;
     const ex=ph===0;screenM.material.emissiveIntensity=ex?0.9:0;uvLight.intensity=ex?1.4:0;
+    // Centre de gravité mesuré (visible surtout en traction/arrachement, quand les forces sont significatives).
+    if(cog&&s.scC){const M=s.M,F0=s.scC[0][i],F1=s.scC[1][i],F2=s.scC[2][i],F3=s.scC[3][i],sum=F0+F1+F2+F3;
+      if(sum>2){const gx=M.vatW*(F1+F2)/sum,gy=M.vatH*(F2+F3)/sum;cog.position.set((gx-M.vatW/2)*SC,0,-(gy-M.vatH/2)*SC);cog.visible=true;}
+      else cog.visible=false;}
   }
   function drawScope(){
     const c=$('mpm3dscope');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
@@ -2532,6 +2612,14 @@ function initMultiView(){
     const PH={0:T('exposition'),1:T('arrachement'),2:T('descente'),3:T('attente'),4:T('attente')};
     if(info){let dots='';for(let k=0;k<s.n;k++){const f=s.faults[k]&&s.faults[k]!=='normal';dots+='<span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 2px;background:'+(f?'#ff5a5a':'#86d6a0')+'"></span>';}
       info.innerHTML='<b>'+T('Couche')+' '+((MV.curLy||0)+1)+' / '+s.nl+'</b> · '+(PH[MV.curPh]||'')+'<br>'+dots;}
+    const cc=$('mpm3dcells');
+    if(cc&&s.scC){const i=idxT(MV.tcur),v=c=>s.scC[c]?s.scC[c][i]:0,z=s.scZ?s.scZ[i]:0;
+      const F0=v(0),F1=v(1),F2=v(2),F3=v(3),sum=F0+F1+F2+F3;
+      let cg='';if(sum>2){const gx=s.M.vatW*(F1+F2)/sum,gy=s.M.vatH*(F2+F3)/sum,d=Math.hypot(gx-s.bx,gy-s.by);cg='<div style="color:#4ad5c0;margin-top:3px">⊕ '+T('CdG décalé {d} mm',{d:fmt(d,1)})+'</div>';}
+      cc.innerHTML='<div style="font-weight:600">'+T('4 cellules du bac (N)')+'</div>'+
+        '<div style="display:grid;grid-template-columns:42px 42px;gap:2px 8px;margin-top:3px;text-align:right">'+
+        '<span>'+fmt(F3,0)+'</span><span>'+fmt(F2,0)+'</span><span>'+fmt(F0,0)+'</span><span>'+fmt(F1,0)+'</span></div>'+
+        '<div style="margin-top:3px;color:#ffd54a">Z: '+fmt(z,0)+' N</div>'+cg;}
     const o=$('mpmlayero');if(o)o.textContent=((MV.curLy||0)+1)+' / '+s.nl;
     const cl=$('mpmclock');if(cl)cl.textContent=fmt(MV.tcur,1)+' / '+fmt(MV.playT,1)+' s';
     const tl=$('mpmtime');if(tl&&tl!==document.activeElement)tl.value=MV.playT?Math.round(MV.tcur/MV.playT*1000):0;
