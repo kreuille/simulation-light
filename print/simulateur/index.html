@@ -217,6 +217,8 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
   #m3dwrap{margin-top:4px}
   #m3dstage{position:relative;width:100%;height:440px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#141b2e 0%,#0a0e18 70%);border:1px solid var(--line,#d3d8e4)}
   #m3dcanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #mpm3dstage{position:relative;width:100%;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#141b2e 0%,#0a0e18 70%);border:1px solid var(--line,#d3d8e4);margin-top:8px}
+  #mpm3dcanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   #m3dcanvas:active{cursor:grabbing}
   .m3d-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font:500 12px/1.35 var(--mono,ui-monospace,monospace)}
   .m3d-card{background:rgba(9,13,24,.72);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;color:#e8edf7;backdrop-filter:blur(4px)}
@@ -436,6 +438,24 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <div class="two">
       <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
       <div class="sub-panel"><div id="mpCmp"></div></div>
+    </div>
+    <h3>Vue machine (lecture) — toutes les plateformes ensemble</h3>
+    <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
+    <div id="mpm3dstage">
+      <canvas id="mpm3dcanvas"></canvas>
+      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div></div>
+      <div class="m3d-scope"><canvas id="mpm3dscope" width="300" height="130"></canvas></div>
+      <div class="m3d-fallback" id="mpm3dfallback" hidden></div>
+    </div>
+    <div class="m3d-ctl">
+      <button id="mpmplay" class="on">▶</button>
+      <div class="seg" id="mpmspeed"></div>
+      <input id="mpmtime" type="range" min="0" max="1000" step="1" value="0" style="flex:1;min-width:140px" aria-label="Ligne de temps">
+      <span id="mpmclock" class="mono"></span>
+    </div>
+    <div class="m3d-ctl">
+      <label><span id="mpmlayerlbl">Couche</span> <output id="mpmlayero"></output></label>
+      <input id="mpmlayer" type="range" min="0" max="59" step="1" value="0" style="flex:1;min-width:160px" aria-label="Couche">
     </div>
   </section>
 
@@ -1171,7 +1191,15 @@ Object.assign(I18N,{
 "défaut réel":["actual fault","实际故障"],
 "cellule / plateforme":["per-platform cell","每平台传感器"],
 "Z + bac":["Z + vat","Z + 料槽"],
-"Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.":["Per-platform cell: {g}/{t} faults detected, 0 false alarm. Z + vat: {s}/{t} detected, {fa} false alarm(s); average reconstruction error {e}%.","每平台传感器：检出 {g}/{t} 处故障，0 误报。Z + 料槽：检出 {s}/{t} 处，{fa} 处误报；平均重建误差 {e}%。"]
+"Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.":["Per-platform cell: {g}/{t} faults detected, 0 false alarm. Z + vat: {s}/{t} detected, {fa} false alarm(s); average reconstruction error {e}%.","每平台传感器：检出 {g}/{t} 处故障，0 误报。Z + 料槽：检出 {s}/{t} 处，{fa} 处误报；平均重建误差 {e}%。"],
+"Vue machine (lecture) — toutes les plateformes ensemble":["Machine view (playback) — all platforms together","机器视图（回放）——所有平台一起"],
+"Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.":["Real-time playback: the platforms move down and up together (a single Z axis), the parts build layer by layer, and faulty platforms are highlighted in red. The oscilloscope shows the Z sum and the 4 vat cells.","实时回放：各平台一起上下移动（单个 Z 轴），工件逐层成型，故障平台以红色高亮。示波器显示 Z 总和与 4 个料槽传感器。"],
+"somme Z (N) · bac (N)":["Z sum (N) · vat (N)","Z 总和 (N) · 料槽 (N)"],
+"exposition":["exposure","曝光"],
+"arrachement":["peel","剥离"],
+"descente":["descent","下降"],
+"attente":["wait","等待"],
+"Vue 3D indisponible.":["3D view unavailable.","3D 视图不可用。"]
 });
 
 /* ================= Interface ================= */
@@ -1628,7 +1656,7 @@ function renderSel(){renderC1();renderC4();renderStab()}
 // Additif : ne touche pas au simulateur mono-plateforme. On lance simulate() N fois
 // (même mouvement Z partagé -> mêmes temps), puis on superpose : la cellule Z voit la
 // somme, les 4 cellules du bac donnent le centre de gravité qui localise un défaut.
-let mpTimer=null,mpState=null;
+let mpTimer=null,mpState=null,MV3D=null;
 function mpGrid(n,M){
   const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
   const mx=M.vatW*0.1,my=M.vatH*0.1,W=M.vatW-2*mx,H=M.vatH-2*my,cw=W/cols,ch=H/rows,pos=[];
@@ -1694,9 +1722,11 @@ function computeMulti(){
   const szSum=sizes.reduce((a,b)=>a+b,0),Ns=Fk[0].length,nz=base.noise||1;
   const hs=(i,c)=>Math.sin(i*0.021+c*2.3)*0.5+Math.sin(i*0.007+c*1.1)*0.3;
   const Fhat=Array.from({length:n},()=>new Float64Array(Ns)),errNum=new Array(n).fill(0);let errDen=0;
+  const scZ=new Float64Array(Ns),scC=[new Float64Array(Ns),new Float64Array(Ns),new Float64Array(Ns),new Float64Array(Ns)];
   for(let i=0;i<Ns;i++){
     let tot=0;for(let k=0;k<n;k++)tot+=Fk[k][i];
     const corners=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fk[k][i]*Wc[k][c];corners[c]=s+hs(i,c)*0.35*nz;}
+    scZ[i]=tot;scC[0][i]=corners[0];scC[1][i]=corners[1];scC[2][i]=corners[2];scC[3][i]=corners[3];
     const Fp=sizes.map(sz=>tot*sz/szSum),WFp=[0,0,0,0];
     for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fp[k]*Wc[k][c];WFp[c]=s;}
     const r=corners.map((cc,c)=>cc-WFp[c]);
@@ -1718,7 +1748,10 @@ function computeMulti(){
   let cx=bx,cy=by,cs=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=peak[k][lref];cs+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
   if(cs>1e-3){cx=sx/cs;cy=sy/cs;}
   const shift=Math.hypot(cx-bx,cy-by);
-  mpState={n,pos,nl,peak,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift};drawMulti();
+  const m0=sims[0],playT=m0.T[m0.T.length-1]||1,layerH=(base.proc&&base.proc.layerH)||0.05;
+  mpState={n,pos,nl,peak,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,
+    motion:{T:m0.T,Z:m0.Z,PH:m0.PH,LY:m0.LY},playT,layerH,scZ,scC};
+  drawMulti();if(MV3D)MV3D.sync();
 }
 function drawMulti(){
   const s=mpState;if(!s||!$('mpForce'))return;
@@ -2320,7 +2353,131 @@ function initM3D(){
   M3D={sync:()=>{try{sync();}catch(e){}}};
 }
 
-translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();initM3D();run();
+// ---- Vue machine animée du mode multi-plateforme (scène Three.js compacte + lecture + oscilloscope) ----
+function initMultiView(){
+  const cv=$('mpm3dcanvas'),stage=$('mpm3dstage');if(!cv||!stage)return;
+  const hasT=(typeof THREE!=='undefined')&&!!cv.getContext;
+  const SPEEDS=[['×0.25',0.25],['×1',1],['×10',10],['×100',100],['×Max','max']];
+  const MV={tcur:0,playing:true,speed:10,playT:1,nl:0,SC:0.01,built:false,sig:'',parts:[],cam:{az:0.72,el:0.42,rad:4.4},lastRAF:0,layerStart:[],speedBuilt:false,drag:null,lastW:0,lastH:0,curLy:0,curPh:4};
+  let renderer,scene,camera,plate,screenM,resinM,resinSurf,vatGrp,liftGroup,partGroup,uvLight;
+  const boxGeo=hasT?new THREE.BoxGeometry(1,1,1):null;
+  function build(){
+    renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+    scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,2,0.1,100);
+    scene.add(new THREE.AmbientLight(0x8da0c8,0.85));
+    const d1=new THREE.DirectionalLight(0xffffff,0.8);d1.position.set(3,6,4);scene.add(d1);
+    const d2=new THREE.DirectionalLight(0x5b78ff,0.3);d2.position.set(-4,2,-3);scene.add(d2);
+    const base=new THREE.Mesh(new THREE.BoxGeometry(3.7,0.5,3.1),new THREE.MeshStandardMaterial({color:0x161c2b,roughness:0.85,metalness:0.2}));base.position.y=-0.3;scene.add(base);
+    screenM=new THREE.Mesh(new THREE.BoxGeometry(1,0.06,1),new THREE.MeshStandardMaterial({color:0x0a0a14,emissive:0x7a3cff,emissiveIntensity:0,roughness:0.25}));screenM.position.y=-0.015;scene.add(screenM);
+    resinM=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xffb347,transparent:true,opacity:0.16,depthWrite:false}));scene.add(resinM);
+    resinSurf=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({color:0xffc864,emissive:0x5a3708,emissiveIntensity:0.3,transparent:true,opacity:0.38,side:THREE.DoubleSide}));resinSurf.rotation.x=-Math.PI/2;scene.add(resinSurf);
+    vatGrp=new THREE.Group();const wm=new THREE.MeshStandardMaterial({color:0x9fc0ff,transparent:true,opacity:0.1});for(let k=0;k<4;k++)vatGrp.add(new THREE.Mesh(boxGeo,wm));scene.add(vatGrp);
+    const pil=new THREE.Mesh(new THREE.BoxGeometry(0.16,3,0.16),new THREE.MeshStandardMaterial({color:0x2a3449,roughness:0.6}));pil.position.set(-1.55,1.25,-1.2);scene.add(pil);
+    liftGroup=new THREE.Group();scene.add(liftGroup);
+    plate=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:0xc9d3e8,metalness:0.2,roughness:0.3,transparent:true,opacity:0.22,depthWrite:false}));liftGroup.add(plate);
+    partGroup=new THREE.Group();scene.add(partGroup);
+    uvLight=new THREE.PointLight(0x9b5cff,0,7);uvLight.position.set(0,0.7,0);scene.add(uvLight);
+    MV.built=true;
+  }
+  function rebuild(){
+    const s=mpState;if(!s)return;
+    while(partGroup.children.length){const m=partGroup.children.pop();m.material&&m.material.dispose();}
+    MV.parts=[];const M=s.M,{cw,ch}=mpGrid(s.n,M),SC=MV.SC;
+    for(let k=0;k<s.n;k++){
+      const w=cw*0.55*Math.sqrt(s.sizes[k])*SC,d=ch*0.55*Math.sqrt(s.sizes[k])*SC,faulty=s.faults[k]&&s.faults[k]!=='normal';
+      const mesh=new THREE.Mesh(boxGeo,new THREE.MeshStandardMaterial({color:faulty?0xff5a5a:0x86d6a0,emissive:faulty?0x3a0000:0x0a1a0f,roughness:0.5}));
+      mesh.scale.set(w,0.01,d);partGroup.add(mesh);
+      MV.parts.push({mesh,w,d,x:(s.pos[k].x-M.vatW/2)*SC,z:-(s.pos[k].y-M.vatH/2)*SC});
+    }
+  }
+  function layout(){
+    const s=mpState,M=s.M,SC=MV.SC,vw=M.vatW*SC,vh=M.vatH*SC;
+    screenM.scale.set(vw,1,vh);
+    const th=0.05,H=0.42,ys=H/2-0.04,w=vatGrp.children;
+    w[0].scale.set(vw+2*th,H,th);w[0].position.set(0,ys,vh/2+th/2);
+    w[1].scale.set(vw+2*th,H,th);w[1].position.set(0,ys,-vh/2-th/2);
+    w[2].scale.set(th,H,vh);w[2].position.set(vw/2+th/2,ys,0);
+    w[3].scale.set(th,H,vh);w[3].position.set(-vw/2-th/2,ys,0);
+    const rh=0.16;resinM.scale.set(vw,rh,vh);resinM.position.y=rh/2;resinSurf.scale.set(vw,vh,1);resinSurf.position.y=rh;
+    plate.scale.set(vw*0.98,0.04,vh*0.98);
+  }
+  function idxT(t){const T=mpState.motion.T;let lo=0,hi=T.length-1;if(t<=T[0])return 0;if(t>=T[hi])return hi;while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m;}return lo;}
+  function syncMV(){
+    const s=mpState;if(!s||!s.motion)return;
+    MV.nl=s.nl;MV.playT=s.playT;
+    MV.layerStart=new Array(s.nl).fill(0);const LY=s.motion.LY,T=s.motion.T;let seen=-1;
+    for(let i=0;i<LY.length;i++){const l=LY[i];if(l>seen&&l>=0&&l<s.nl){for(let q=seen+1;q<=l;q++)MV.layerStart[q]=T[i];seen=l;}}
+    const sig=s.n+'|'+s.sizes.join(',')+'|'+s.faults.join(',')+'|'+s.nl;
+    if(MV.built&&sig!==MV.sig){MV.sig=sig;rebuild();layout();}
+    const ls=$('mpmlayer');if(ls)ls.max=Math.max(0,s.nl-1);
+    if(MV.tcur>MV.playT)MV.tcur=0;
+  }
+  function resize(){const w=cv.clientWidth||600,h=cv.clientHeight||360;if(w===MV.lastW&&h===MV.lastH)return;MV.lastW=w;MV.lastH=h;renderer.setSize(w,h,false);camera.aspect=w/Math.max(1,h);camera.updateProjectionMatrix();}
+  function update(){
+    const s=mpState;if(!s||!s.motion||!MV.parts.length)return;
+    const i=idxT(MV.tcur),ph=s.motion.PH[i],Z=s.motion.Z[i];let ly=s.motion.LY[i];if(ly<0)ly=0;if(ly>s.nl-1)ly=s.nl-1;
+    MV.curLy=ly;MV.curPh=ph;const SC=MV.SC,lh=0.6/Math.max(1,s.nl),lift=Z*SC*4;liftGroup.position.y=lift;
+    let maxH=0.01;
+    for(let k=0;k<s.n;k++){
+      const pt=MV.parts[k],detach=s.faults[k]==='detach'&&ly>=s.L,grown=detach?Math.max(1,s.L):(ly+1),hgt=Math.max(0.01,grown*lh);
+      pt.mesh.scale.set(pt.w,hgt,pt.d);const baseY=detach?0:lift;pt.mesh.position.set(pt.x,baseY+hgt/2,pt.z);
+      if(!detach&&hgt>maxH)maxH=hgt;
+    }
+    plate.position.y=maxH+0.03;
+    const ex=ph===0;screenM.material.emissiveIntensity=ex?0.9:0;uvLight.intensity=ex?1.4:0;
+  }
+  function drawScope(){
+    const c=$('mpm3dscope');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
+    const s=mpState;if(!s||!s.scZ)return;
+    const sp=MV.speed==='max'?240:MV.speed,win=Math.max(0.4,Math.min(MV.playT,sp*4)),t1=Math.min(MV.playT,MV.tcur+0.1*win),t0=t1-win,T=s.motion.T,N=s.scZ.length;
+    const val=(arr,t)=>{let lo=0,hi=N-1;if(t<=T[0])return arr[0];if(t>=T[hi])return arr[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m;}return arr[lo];};
+    const vat=t=>val(s.scC[0],t)+val(s.scC[1],t)+val(s.scC[2],t)+val(s.scC[3],t);
+    let lo=1e9,hi=-1e9;const NP=Math.max(60,W|0);
+    for(let p=0;p<=NP;p++){const t=t0+win*p/NP,a=val(s.scZ,t),b=vat(t);if(a<lo)lo=a;if(a>hi)hi=a;if(b<lo)lo=b;if(b>hi)hi=b;}
+    if(!(hi>lo)){lo=-1;hi=1;}const pd=(hi-lo)*0.12+0.05;lo-=pd;hi+=pd;
+    const X=t=>(t-t0)/win*W,Y=v=>H*(1-(v-lo)/(hi-lo));
+    if(lo<0&&hi>0){g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke();}
+    const line=(f,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let p=0;p<=NP;p++){const t=t0+win*p/NP,x=X(t),y=Y(f(t));p?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();};
+    line(vat,'#4ad5c0',1.3);line(t=>val(s.scZ,t),'#ffd54a',1.8);
+    g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(X(MV.tcur),0);g.lineTo(X(MV.tcur),H);g.stroke();
+    g.fillStyle='#9fb0d0';g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText(T0('somme Z (N) · bac (N)'),4,11);
+  }
+  function T0(fr){return T(fr);}
+  function hud(){
+    const s=mpState;if(!s)return;const info=$('mpm3dinfo');
+    const PH={0:T('exposition'),1:T('arrachement'),2:T('descente'),3:T('attente'),4:T('attente')};
+    if(info){let dots='';for(let k=0;k<s.n;k++){const f=s.faults[k]&&s.faults[k]!=='normal';dots+='<span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 2px;background:'+(f?'#ff5a5a':'#86d6a0')+'"></span>';}
+      info.innerHTML='<b>'+T('Couche')+' '+((MV.curLy||0)+1)+' / '+s.nl+'</b> · '+(PH[MV.curPh]||'')+'<br>'+dots;}
+    const o=$('mpmlayero');if(o)o.textContent=((MV.curLy||0)+1)+' / '+s.nl;
+    const cl=$('mpmclock');if(cl)cl.textContent=fmt(MV.tcur,1)+' / '+fmt(MV.playT,1)+' s';
+    const tl=$('mpmtime');if(tl&&tl!==document.activeElement)tl.value=MV.playT?Math.round(MV.tcur/MV.playT*1000):0;
+    const ll=$('mpmlayer');if(ll&&ll!==document.activeElement)ll.value=MV.curLy||0;
+    const pb=$('mpmplay');if(pb){pb.textContent=MV.playing?'⏸':'▶';pb.classList.toggle('on',MV.playing);}
+  }
+  function frame(now){
+    const r=stage.getBoundingClientRect(),vis=r.width>0&&r.bottom>0&&r.top<(window.innerHeight||900);
+    if(vis&&mpState&&mpState.motion){
+      if(MV.playing&&MV.playT>0){const dt=MV.lastRAF?Math.min(0.1,(now-MV.lastRAF)/1000):0,sp=MV.speed==='max'?Math.max(MV.playT,1):MV.speed;MV.tcur+=dt*sp;if(MV.tcur>=MV.playT)MV.tcur=0;}
+      if(MV.built){resize();update();const ty=0.5,c=MV.cam;camera.position.set(c.rad*Math.cos(c.el)*Math.sin(c.az),ty+c.rad*Math.sin(c.el),c.rad*Math.cos(c.el)*Math.cos(c.az));camera.lookAt(0,ty,0);renderer.render(scene,camera);}
+      drawScope();hud();
+    }else{MV.lastRAF=0;}
+    MV.lastRAF=vis?now:0;requestAnimationFrame(frame);
+  }
+  function bind(){
+    const seg=$('mpmspeed');if(seg&&!MV.speedBuilt){MV.speedBuilt=true;seg.innerHTML='';SPEEDS.forEach(sp=>{const b=document.createElement('button');b.textContent=sp[0]==='×Max'?T('×Max'):sp[0];b.onclick=()=>{MV.speed=sp[1]==='max'?'max':+sp[1];MV.lastRAF=0;Array.prototype.forEach.call(seg.children,x=>x.classList.toggle('on',x===b));};seg.appendChild(b);if(sp[1]===MV.speed)b.classList.add('on');});}
+    const pb=$('mpmplay');if(pb)pb.onclick=()=>{MV.playing=!MV.playing;MV.lastRAF=0;};
+    const tl=$('mpmtime');if(tl)tl.addEventListener('input',()=>{MV.playing=false;MV.tcur=(+tl.value/1000)*MV.playT;});
+    const ll=$('mpmlayer');if(ll)ll.addEventListener('input',()=>{MV.playing=false;MV.tcur=MV.layerStart[+ll.value]||0;});
+    cv.addEventListener('pointerdown',e=>{MV.drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+    cv.addEventListener('pointermove',e=>{if(!MV.drag)return;MV.cam.az-=(e.clientX-MV.drag.x)*0.01;MV.cam.el=Math.max(0.1,Math.min(1.3,MV.cam.el+(e.clientY-MV.drag.y)*0.01));MV.drag={x:e.clientX,y:e.clientY};});
+    cv.addEventListener('pointerup',()=>{MV.drag=null;});
+  }
+  if(hasT){try{build();}catch(e){MV.built=false;}}
+  if(!MV.built){const f=$('mpm3dfallback');if(f){f.hidden=false;f.textContent=T('Vue 3D indisponible.');}}
+  bind();MV3D={sync:()=>{try{syncMV();}catch(e){}}};requestAnimationFrame(frame);
+}
+
+translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();initM3D();initMultiView();run();
 }
 </script>
 </body>
