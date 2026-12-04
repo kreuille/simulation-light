@@ -240,10 +240,8 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <div id="mpVerdict"></div>
     <h3>Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme</h3>
     <p class="note">On reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés), puis on fait tourner la vraie détection dessus — et sur la force qu'aurait lue une cellule dédiée par plateforme. Le tableau compare les deux. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, la reconstruction se dégrade et le banc partagé rate des défauts ou déclenche de fausses alertes.</p>
-    <div class="two">
-      <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
-      <div class="sub-panel"><div id="mpCmp"></div></div>
-    </div>
+    <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
+    <div class="sub-panel"><div id="mpCmp"></div></div>
     <h3>Vue machine (lecture) — toutes les plateformes ensemble</h3>
     <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
     <div id="mpm3dstage">
@@ -1192,6 +1190,39 @@ Object.assign(I18N,{
 
 // Traductions du panneau multi-plateforme (étapes 1-3).
 Object.assign(I18N,{
+"centré":["centered","居中"],
+"droite":["right","右"],
+"gauche":["left","左"],
+"avant":["front","前"],
+"arrière":["back","后"],
+"élevée":["high","高"],
+"moyenne":["medium","中"],
+"faible":["low","低"],
+"couche {l}":["layer {l}","第 {l} 层"],
+"Désalignement détecté (confiance {c})":["Misalignment detected (confidence {c})","检测到错位（置信度 {c}）"],
+"Désalignement détecté":["Misalignment detected","检测到错位"],
+"diagnostic (banc partagé)":["diagnosis (shared bench)","诊断（共享台）"],
+"fausse alerte":["false alarm","误报"],
+"rien à signaler":["nothing to report","无异常"],
+"Diagnostic par plateforme (banc partagé)":["Per-platform diagnosis (shared bench)","逐平台诊断（共享台）"],
+"Diagnostic par plateforme (cellule dédiée)":["Per-platform diagnosis (dedicated cell)","逐平台诊断（专用传感器）"],
+"Banc partagé : le centre de gravité global sort de l’enveloppe des plateformes de {d} mm → au moins un plateau est désaligné. Mais le banc partagé ne peut pas dire lequel (une plaque penchée vers sa voisine est indiscernable d’une voisine plus chargée) ; la colonne « cellule dédiée » le localise.":["Shared bench: the global center of gravity leaves the platform envelope by {d} mm → at least one platform is misaligned. But the shared bench cannot say which one (a plate tilting toward its neighbor is indistinguishable from a more heavily loaded neighbor); the “dedicated cell” column locates it.","共享台：全局重心偏出平台包络 {d} mm → 至少有一个平台错位。但共享台无法判断是哪一个（向邻侧倾斜的平台与负载更重的邻侧无法区分）；“专用传感器”列可定位它。"],
+"Banc partagé : le CdG global sort de l’enveloppe de {d} mm → un plateau est désaligné, mais il ne peut pas dire lequel. La cellule dédiée (colonne de gauche / onglets) le localise.":["Shared bench: the global CoG leaves the envelope by {d} mm → a platform is misaligned, but it cannot say which one. The dedicated cell (left column / tabs) locates it.","共享台：全局重心偏出包络 {d} mm → 某个平台错位，但无法判断是哪一个。专用传感器（左列／各标签页）可定位它。"],
+"désaligné ? (candidat)":["misaligned? (candidate)","错位？（候选）"],
+"→ Le désalignement ne change pas la force d’arrachement : seul le décalage du centre de gravité le révèle. Une cellule dédiée le mesure et le localise ; le banc partagé ne le voit que globalement.":["→ Misalignment does not change the peel force: only the center-of-gravity shift reveals it. A dedicated cell measures and locates it; the shared bench sees it only globally.","→ 错位不改变剥离力：只有重心偏移能揭示它。专用传感器可测量并定位；共享台只能从全局看到它。"],
+"Banc partagé : un plateau est désaligné — centre de gravité décalé de {d} mm hors de l’enveloppe des plateformes. Candidat probable : #{k} (confiance {c}). Une plaque penchée vers sa voisine est indiscernable d’une voisine plus chargée : seule une cellule dédiée dit laquelle.":["Shared bench: a platform is misaligned — center of gravity shifted {d} mm outside the platform envelope. Likely candidate: #{k} (confidence {c}). A plate tilting toward its neighbor is indistinguishable from a more heavily loaded neighbor: only a dedicated cell tells which one.","共享台：某个平台错位——重心偏出平台包络 {d} mm。可能的候选：#{k}（置信度 {c}）。向邻侧倾斜的平台与负载更重的邻侧无法区分：只有专用传感器才能判断是哪一个。"],
+"Banc partagé : un plateau est désaligné (CdG décalé de {d} mm). Candidat probable : #{k} (confiance {c}). Il peut confondre la plaque penchée avec sa voisine — la colonne « cellule dédiée » dit laquelle.":["Shared bench: a platform is misaligned (CoG shifted {d} mm). Likely candidate: #{k} (confidence {c}). It may confuse the tilted plate with its neighbor — the “dedicated cell” column tells which one.","共享台：某个平台错位（重心偏移 {d} mm）。可能的候选：#{k}（置信度 {c}）。它可能把倾斜平台与其邻侧混淆——“专用传感器”列会指出是哪一个。"],
+"Où":["Where","位置"],
+"Quoi":["What","类型"],
+"Quand":["When","时机"],
+"plateforme #{k} (ligne {r}, colonne {c})":["platform #{k} (row {r}, column {c})","平台 #{k}（第 {r} 行，第 {c} 列）"],
+"charge décalée vers {d}":["load shifted toward {d}","负载偏向 {d}"],
+"charge centrée":["load centered","负载居中"],
+"dès l’approche (toutes couches)":["from approach (all layers)","自接近阶段起（所有层）"],
+"CdG global":["Global CoG","全局重心"],
+"décalé de {d} mm":["shifted by {d} mm","偏移 {d} mm"],
+"→ Le désalignement ne change pas la force : seul le décalage du centre de gravité le révèle. La cellule dédiée le mesure directement ; le banc partagé l’estime (confiance {c}).":["→ Misalignment does not change the force: only the center-of-gravity shift reveals it. A dedicated cell measures it directly; the shared bench estimates it (confidence {c}).","→ 错位不改变力的大小：只有重心偏移能揭示它。专用传感器可直接测量；共享台只能估计（置信度 {c}）。"],
+"→ Le désalignement ne se voit qu’au centre de gravité. Une cellule dédiée le mesure, mais le banc partagé n’arrive pas à l’attribuer nettement à cette plateforme.":["→ Misalignment is visible only in the center of gravity. A dedicated cell measures it, but the shared bench cannot clearly attribute it to this platform.","→ 错位只在重心上可见。专用传感器能测量它，但共享台无法明确归因到该平台。"],
 "Multi-plateforme (axe Z partagé)":["Multi-platform (shared Z axis)","多平台（共享 Z 轴）"],
 "Plusieurs plateformes sur un seul axe Z":["Several platforms on a single Z axis","单个 Z 轴上的多个平台"],
 "Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The single-platform simulator above stays unchanged. Each platform can have its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方的单平台模拟器保持不变。每个平台可有各自的故障（可同时发生）和各自的尺寸。"],
@@ -1802,11 +1833,31 @@ function solveLin(A,b){
   return W.map(r=>r[n]);
 }
 function mpSchedule(){clearTimeout(mpTimer);mpTimer=setTimeout(computeMulti,120);}
+// Géométrie : enveloppe convexe des centres de plateforme + distance d'un point hors de cette enveloppe.
+// Un CdG explicable par des forces positives aux positions nominales tombe DANS l'enveloppe ; un désalignement l'en fait sortir.
+function distSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,L=dx*dx+dy*dy;let t=L>0?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy));}
+function hull2d(pts){const P=pts.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(P.length<3)return P;
+  const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lo=[],up=[];
+  for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p);}
+  for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p);}
+  lo.pop();up.pop();return lo.concat(up);}
+function distOutsideHull(h,q){if(h.length===1)return Math.hypot(q.x-h[0].x,q.y-h[0].y);
+  if(h.length===2)return distSeg(q,h[0],h[1]);
+  let inside=true;for(let i=0;i<h.length;i++){const a=h[i],b=h[(i+1)%h.length];if((b.x-a.x)*(q.y-a.y)-(b.y-a.y)*(q.x-a.x)<-1e-9){inside=false;break;}}
+  if(inside)return 0;let d=1e18;for(let i=0;i<h.length;i++)d=Math.min(d,distSeg(q,h[i],h[(i+1)%h.length]));return d;}
+// Nomme la direction d'un décalage de charge (fractions de bac) : « avant-droit », « gauche », « centré »…
+function cornerLabel(dx,dy){
+  if(Math.abs(dx)<0.04&&Math.abs(dy)<0.04)return T('centré');
+  const h=dx>0.04?T('droite'):(dx<-0.04?T('gauche'):''),
+        v=dy>0.04?T('arrière'):(dy<-0.04?T('avant'):'');
+  return [v,h].filter(Boolean).join('-');
+}
 function computeMulti(){
   if(!STATE||!STATE.p||!$('mpN'))return;
   const n=+$('mpN').value,o=$('mpNo');if(o)o.textContent=n;
   const box=$('mpPlates');if(box&&box.querySelectorAll('.mp-fault').length!==n)buildPlates(n);
-  const base=mpBaseP||STATE.p,M=base.machine,nl=base.geom.areas.length,{pos}=mpGrid(n,M);
+  const base=mpBaseP||STATE.p,M=base.machine,nl=base.geom.areas.length,{pos,cols,rows,cw,ch}=mpGrid(n,M);
+  const nomx=base.geom.cx!=null?base.geom.cx:M.vatW*0.44,nomy=base.geom.cy!=null?base.geom.cy:M.vatH*0.46; // centre nominal de charge (mono-bac)
   const sizes=[],sims=[],Fk=[],peak=[],faults=[],golds=[];
   for(let k=0;k<n;k++){
     const sz=+(mpSizes[k]||1),scen=mpFaults[k]||'normal';
@@ -1817,6 +1868,17 @@ function computeMulti(){
     peak.push(pk);
     golds.push(detectV(sim,P,nl));                 // cellule par plateforme : détection réelle sur la vraie force
   }
+  // Désalignement : chaque plateforme pose sa charge au centre de sa station, sauf si penchée → charge décalée vers un coin.
+  // Ce décalage ne change pas la FORCE d'arrachement : il ne se voit que par la POSITION du centre de gravité.
+  const aPos=[],offMM=[];                           // position réelle de charge (banc) + amplitude du décalage en mm
+  for(let k=0;k<n;k++){
+    const pr=sims[k].truth&&sims[k].truth.part;
+    const fx=pr?(pr.x-nomx)/M.vatW:0, fy=pr?(pr.y-nomy)/M.vatH:0;   // décalage en fraction du bac mono
+    const ax=Math.min(M.vatW,Math.max(0,pos[k].x+fx*cw)), ay=Math.min(M.vatH,Math.max(0,pos[k].y+fy*ch));
+    aPos.push({x:ax,y:ay,dx:fx,dy:fy});
+    offMM.push(Math.hypot(fx*cw,fy*ch));            // décalage réel de la charge dans sa station (mm)
+  }
+  const Wa=aPos.map(p=>{const u=p.x/M.vatW,v=p.y/M.vatH;return [(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];}); // poids des 4 cellules à la position RÉELLE
   // Reconstruction partagée (Z + 4 cellules du bac) par moindres carrés régularisés, par échantillon.
   const Wc=pos.map(p=>{const u=p.x/M.vatW,v=p.y/M.vatH;return [(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];});
   const WtW=[];let trc=0;for(let j=0;j<n;j++){WtW.push([]);for(let k=0;k<n;k++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*Wc[k][c];WtW[j].push(s);if(j===k)trc+=s;}}
@@ -1827,16 +1889,25 @@ function computeMulti(){
   const hs=(i,c)=>Math.sin(i*0.021+c*2.3)*0.5+Math.sin(i*0.007+c*1.1)*0.3;
   const Fhat=Array.from({length:n},()=>new Float64Array(Ns)),errNum=new Array(n).fill(0);let errDen=0;
   const scZ=new Float64Array(Ns),scC=[new Float64Array(Ns),new Float64Array(Ns),new Float64Array(Ns),new Float64Array(Ns)];
+  const PH0=sims[0].PH,hullP=hull2d(pos);            // enveloppe des positions nominales (ce que les forces peuvent expliquer)
+  const hcx=pos.reduce((a,p)=>a+p.x,0)/n,hcy=pos.reduce((a,p)=>a+p.y,0)/n; // centre de l'enveloppe
+  let misResN=0,misResC=0,mcx=0,mcy=0;               // distance du CdG mesuré hors de l'enveloppe + CdG mesuré moyen
   for(let i=0;i<Ns;i++){
     let tot=0;for(let k=0;k<n;k++)tot+=Fk[k][i];
-    const corners=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fk[k][i]*Wc[k][c];corners[c]=s+hs(i,c)*0.35*nz;}
+    const corners=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fk[k][i]*Wa[k][c];corners[c]=s+hs(i,c)*0.35*nz;}
     scZ[i]=tot;scC[0][i]=corners[0];scC[1][i]=corners[1];scC[2][i]=corners[2];scC[3][i]=corners[3];
     const Fp=sizes.map(sz=>tot*sz/szSum),WFp=[0,0,0,0];
     for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fp[k]*Wc[k][c];WFp[c]=s;}
     const r=corners.map((cc,c)=>cc-WFp[c]);
     for(let k=0;k<n;k++){let add=0;for(let c=0;c<4;c++)add+=Pinv[k][c]*r[c];Fhat[k][i]=Fp[k]+add;errNum[k]+=(Fhat[k][i]-Fk[k][i])*(Fhat[k][i]-Fk[k][i]);}
     errDen+=(tot/n)*(tot/n);
+    // CdG mesuré par les 4 cellules : s'il sort de l'enveloppe des positions nominales, aucune force positive ne l'explique → désalignement
+    if(PH0[i]===1){const sm=corners[0]+corners[1]+corners[2]+corners[3];
+      if(sm>5){const mx=M.vatW*(corners[1]+corners[2])/sm,my=M.vatH*(corners[2]+corners[3])/sm,d=distOutsideHull(hullP,{x:mx,y:my});
+        misResN+=d*d*sm;mcx+=mx*sm;mcy+=my*sm;misResC+=sm;}}  // pondéré par la force : on ne fait confiance au CdG que quand la force est franche
   }
+  const cogResid=misResC>0?Math.sqrt(misResN/misResC):0;   // distance de CdG hors enveloppe (mm) — tend vers 0 quand les plateformes remplissent le bac
+  const misRxm=misResC>0?(mcx/misResC-hcx):0,misRym=misResC>0?(mcy/misResC-hcy):0;   // direction du CdG mesuré (vers la charge décalée)
   const errRms=errNum.map(e=>Math.sqrt(e/Ns)/(Math.sqrt(errDen/Ns)||1));
   const shareds=[];                                // détection réelle sur la force reconstruite
   for(let k=0;k<n;k++){
@@ -1855,14 +1926,23 @@ function computeMulti(){
   // Pic d'arrachement reconstruit (banc partagé) par couche, pour comparer à la vraie force par plateforme.
   const peakHat=Array.from({length:n},()=>new Array(nl).fill(0));
   for(let k=0;k<n;k++){const PH=sims[k].PH,LY=sims[k].LY;for(let i=0;i<Ns;i++){const ly=LY[i];if(ly>=0&&ly<nl&&PH[i]===1&&Fhat[k][i]>peakHat[k][ly])peakHat[k][ly]=Fhat[k][i];}}
+  // --- Diagnostic du désalignement par décalage du centre de gravité (seul signal qui voit ce défaut) ---
+  const misThr=Math.max(5,0.04*M.vatW);                 // seuil (mm) au-delà duquel la charge est jugée désalignée (cellule dédiée)
+  const cogSig=Math.max(1.5,0.6*nz);                    // distance hors enveloppe considérée comme significative (mm)
+  const diag=[];
+  for(let k=0;k<n;k++)diag.push({offMM:offMM[k],dx:aPos[k].dx,dy:aPos[k].dy,
+    dedMis:offMM[k]>misThr,row:(k/cols|0)+1,col:(k%cols)+1});
+  // Désalignement vu par le BANC PARTAGÉ : constat GLOBAL seulement — il ne peut pas dire QUELLE plateforme
+  // (une plaque penchée vers sa voisine est indiscernable d'une voisine plus chargée). La cellule dédiée, elle, localise.
+  const mis={global:cogResid>cogSig,shift:cogResid};
   const m0=sims[0],playT=m0.T[m0.T.length-1]||1,layerH=(base.proc&&base.proc.layerH)||0.05;
-  mpState={n,pos,nl,peak,peakHat,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,
+  mpState={n,pos,cols,rows,cw,ch,nl,peak,peakHat,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,diag,mis,aPos,
     Fk,Fhat,motion:{T:m0.T,Z:m0.Z,PH:m0.PH,LY:m0.LY},playT,layerH,scZ,scC};
   drawMulti();if(MV3D)MV3D.sync();
 }
 function drawMulti(){
   const s=mpState;if(!s||!$('mpForce'))return;
-  const {n,pos,nl,peak,sump,M,L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift}=s;
+  const {n,pos,nl,peak,sump,M,L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift,diag,mis}=s;
   const isF=k=>faults[k]&&faults[k]!=='normal',anyF=faults.some(f=>f&&f!=='normal');
   const xs=Array.from({length:nl},(_,l)=>l+1);let ymax=1;for(const v of sump)if(v>ymax)ymax=v;ymax*=1.08;
   const series=[];
@@ -1893,9 +1973,14 @@ function drawMulti(){
   const vd=$('mpVerdict'),nbF=faults.filter(f=>f&&f!=='normal').length;
   if(vd)vd.innerHTML='<div class="chips" style="margin-top:10px"><div><b style="color:var(--s-z)">'+T('Cellule Z (partagée)')+'</b> — '+T('somme des {n} forces : {nb} anomalie(s) dans le total, sans savoir laquelle.',{n,nb:nbF})+'</div></div>';
   // --- étape 3 : graphe d'erreur de reconstruction + tableau de comparaison par plateforme ---
-  const okG=k=>isF(k)?(golds[k].first!==null):(golds[k].fa===0);
-  const okS=k=>isF(k)?(shareds[k].first!==null):(shareds[k].fa===0);
-  const lab={normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film'};
+  const okG=k=>isF(k)?(golds[k].first!==null||diag[k].dedMis):(golds[k].fa===0&&!diag[k].dedMis);
+  const okS=k=>isF(k)?(shareds[k].first!==null):(shareds[k].fa===0);   // banc partagé : la force seule (le désalignement n'est vu que globalement)
+  const lab={normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film',align:'désaligné',residue0:'résidu avant'};
+  // Diagnostic « banc partagé » par plateforme : quoi (type) · où (couche) ; le désalignement n'apparaît qu'en candidat global
+  const diagStr=k=>{const sh=shareds[k];
+    if(sh.first!==null)return T(LABEL[sh.kind]||sh.kind)+' · '+T('couche {l}',{l:sh.first+1});
+    if(sh.fa>0)return '<span style="color:var(--bad)">'+T('fausse alerte')+'</span>';
+    return '<span style="color:var(--muted)">'+T('rien à signaler')+'</span>';};
   const cc=$('mpCompare');
   if(cc&&cc.getContext){
     const {ctx:g,w:W2,h:H2}=setup(cc,210);g.clearRect(0,0,W2,H2);g.font=FONT();
@@ -1909,14 +1994,15 @@ function drawMulti(){
   }
   const cmp=$('mpCmp');
   if(cmp){
-    let detG=0,detS=0,nF=0,faS=0;for(let k=0;k<n;k++){if(isF(k)){nF++;if(golds[k].first!==null)detG++;if(shareds[k].first!==null)detS++;}else if(shareds[k].fa>0)faS++;}
+    let detG=0,detS=0,nF=0,faS=0;for(let k=0;k<n;k++){if(isF(k)){nF++;if(golds[k].first!==null||diag[k].dedMis)detG++;if(shareds[k].first!==null)detS++;}else if(shareds[k].fa>0)faS++;}
     const mark=b=>b?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">✗</span>';
     const cell='style="padding:3px 8px;border-bottom:1px solid var(--line);text-align:left"';
     let rows='';
-    for(let k=0;k<n;k++)rows+='<tr'+(isF(k)?' style="background:var(--band)"':'')+'><td '+cell+'><b>#'+(k+1)+'</b></td><td '+cell+'>'+fmt(sizes[k],2)+'×</td><td '+cell+'>'+T(lab[faults[k]]||faults[k])+'</td><td '+cell+'>'+mark(okG(k))+'</td><td '+cell+'>'+mark(okS(k))+'</td></tr>';
+    for(let k=0;k<n;k++)rows+='<tr'+(isF(k)?' style="background:var(--band)"':'')+'><td '+cell+'><b>#'+(k+1)+'</b></td><td '+cell+'>'+fmt(sizes[k],2)+'×</td><td '+cell+'>'+T(lab[faults[k]]||faults[k])+'</td><td '+cell+'>'+mark(okG(k))+'</td><td '+cell+'>'+mark(okS(k))+'</td><td '+cell+'>'+diagStr(k)+'</td></tr>';
     cmp.innerHTML='<div class="tablewrap" style="margin-top:10px"><table style="font-size:13px;width:100%;border-collapse:collapse">'+
-      '<tr style="color:var(--muted)"><th '+cell+'>#</th><th '+cell+'>'+T('taille')+'</th><th '+cell+'>'+T('défaut réel')+'</th><th '+cell+' >'+T('cellule / plateforme')+'</th><th '+cell+'>'+T('Z + bac')+'</th></tr>'+rows+'</table></div>'+
-      '<p class="note" style="margin-top:8px">'+T('Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.',{g:detG,s:detS,t:nF,fa:faS,e:fmt(errRms.reduce((a,b)=>a+b,0)/n*100,0)})+'</p>';
+      '<tr style="color:var(--muted)"><th '+cell+'>#</th><th '+cell+'>'+T('taille')+'</th><th '+cell+'>'+T('défaut réel')+'</th><th '+cell+' >'+T('cellule / plateforme')+'</th><th '+cell+'>'+T('Z + bac')+'</th><th '+cell+'>'+T('diagnostic (banc partagé)')+'</th></tr>'+rows+'</table></div>'+
+      '<p class="note" style="margin-top:8px">'+T('Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.',{g:detG,s:detS,t:nF,fa:faS,e:fmt(errRms.reduce((a,b)=>a+b,0)/n*100,0)})+'</p>'+
+      (mis.global?'<p class="note" style="margin-top:6px;border-left:3px solid var(--warn);padding-left:8px">'+T('Banc partagé : le centre de gravité global sort de l’enveloppe des plateformes de {d} mm → au moins un plateau est désaligné. Mais le banc partagé ne peut pas dire lequel (une plaque penchée vers sa voisine est indiscernable d’une voisine plus chargée) ; la colonne « cellule dédiée » le localise.',{d:fmt(mis.shift,1)})+'</p>':'');
   }
   drawMpDetail();
 }
@@ -1926,23 +2012,43 @@ function drawMpDetail(){
   const k=Math.min(Math.max(1,mpAnalyze),s.n)-1,nl=s.nl,fault=s.faults[k]||'normal',isF=fault!=='normal';
   const lab={normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film',align:'désaligné',residue0:'résidu avant'};
   // --- deux verdicts : cellule dédiée (idéale) vs banc partagé (reconstruit) ---
-  const vcard=(title,sub,v)=>{
+  const vcard=(title,sub,v,misDet)=>{
     let st,cls;
-    if(isF){if(v.first!==null){st=T('Défaut détecté (couche {l})',{l:v.first+1});cls='--ok';}else{st=T('Défaut manqué');cls='--bad';}}
-    else{if(v.fa>0){st=T('{n} fausse(s) alerte(s)',{n:v.fa});cls='--bad';}else{st=T('Aucune fausse alerte');cls='--ok';}}
+    if(isF){
+      if(v.first!==null){st=T('Défaut détecté (couche {l})',{l:v.first+1});cls='--ok';}
+      else if(misDet){st=T('Désalignement détecté');cls='--ok';}
+      else{st=T('Défaut manqué');cls='--bad';}
+    }else{if(v.fa>0){st=T('{n} fausse(s) alerte(s)',{n:v.fa});cls='--bad';}else{st=T('Aucune fausse alerte');cls='--ok';}}
     return '<div class="sub-panel" style="flex:1;min-width:210px"><div class="note">'+title+'</div><div style="font:600 13px var(--f-mono);color:var(--muted);margin:1px 0 5px">'+sub+'</div><b style="color:var('+cls+')">'+st+'</b></div>';
   };
   const dv=$('mpDetVerdict');
   if(dv){
-    const g=s.golds[k],sh=s.shareds[k];
+    const g=s.golds[k],sh=s.shareds[k],dg=s.diag[k],mis=s.mis;
     let concl;
-    if(isF)concl=(g.first!==null&&sh.first===null)?T('→ Le banc partagé (4 cellules) RATE ce défaut que seule une cellule dédiée verrait.')
-      :(sh.first!==null?T('→ Le banc partagé détecte bien ce défaut à partir des mesures globales.'):T('→ Défaut difficile : même une cellule dédiée ne le détecte pas nettement ici.'));
-    else concl=(sh.fa>0)?T('→ La reconstruction partagée déclenche une fausse alerte sur cette plateforme saine.'):T('→ Pas de fausse alerte : la plateforme saine est bien vue comme saine.');
+    if(isF){
+      if(fault==='align')concl=dg.dedMis
+        ?T('→ Le désalignement ne change pas la force d’arrachement : seul le décalage du centre de gravité le révèle. Une cellule dédiée le mesure et le localise ; le banc partagé ne le voit que globalement.')
+        :T('→ Défaut difficile : même une cellule dédiée ne le détecte pas nettement ici.');
+      else concl=(g.first!==null&&sh.first===null)?T('→ Le banc partagé (4 cellules) RATE ce défaut que seule une cellule dédiée verrait.')
+        :(sh.first!==null?T('→ Le banc partagé détecte bien ce défaut à partir des mesures globales.'):T('→ Défaut difficile : même une cellule dédiée ne le détecte pas nettement ici.'));
+    }else concl=(sh.fa>0)?T('→ La reconstruction partagée déclenche une fausse alerte sur cette plateforme saine.'):T('→ Pas de fausse alerte : la plateforme saine est bien vue comme saine.');
+    // Diagnostic « où / quoi / quand » par plateforme, tel que la cellule DÉDIÉE le rapporte (localisation fiable)
+    let what,when_;
+    if(g.first!==null){what=T(LABEL[g.kind]||g.kind);when_=T('couche {l}',{l:g.first+1});}
+    else if(dg.dedMis){what=T('désaligné');when_=T('dès l’approche (toutes couches)');}
+    else{what=T('sain');when_='—';}
+    const where=T('plateforme #{k} (ligne {r}, colonne {c})',{k:k+1,r:dg.row,c:dg.col})+' — '+(dg.offMM>0.5?T('charge décalée vers {d}',{d:cornerLabel(dg.dx,dg.dy)}):T('charge centrée'));
+    const dl=(a,b)=>'<span class="note">'+a+'</span><span>'+b+'</span>';
+    const diagBlock='<div class="sub-panel" style="margin-top:8px"><div class="note" style="margin-bottom:5px"><b>'+T('Diagnostic par plateforme (cellule dédiée)')+'</b></div>'+
+      '<div style="display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px">'+
+      dl(T('Où'),where)+dl(T('Quoi'),'<b>'+what+'</b>')+dl(T('Quand'),when_)+
+      '</div></div>';
+    const misBanner=mis.global?'<p class="note" style="margin-top:8px;border-left:3px solid var(--warn);padding-left:8px">'+
+      T('Banc partagé : le CdG global sort de l’enveloppe de {d} mm → un plateau est désaligné, mais il ne peut pas dire lequel. La cellule dédiée (colonne de gauche / onglets) le localise.',{d:fmt(mis.shift,1)})+'</p>':'';
     dv.innerHTML='<div class="row" style="gap:12px;align-items:stretch;margin-top:8px">'+
-      vcard(T('Cellule dédiée (idéale)'),T('capteur par plateforme'),g)+
-      vcard(T('Banc partagé (Z + bac reconstruit)'),T('ce que mesure le vrai banc'),sh)+
-      '</div><p class="note" style="margin-top:6px"><b>'+T('Défaut réel : {f}',{f:T(lab[fault]||fault)})+'.</b> '+concl+'</p>';
+      vcard(T('Cellule dédiée (idéale)'),T('capteur par plateforme'),g,dg.dedMis)+
+      vcard(T('Banc partagé (Z + bac reconstruit)'),T('ce que mesure le vrai banc'),sh,false)+
+      '</div><p class="note" style="margin-top:6px"><b>'+T('Défaut réel : {f}',{f:T(lab[fault]||fault)})+'.</b> '+concl+'</p>'+diagBlock+misBanner;
   }
   // --- pic d'arrachement par couche : vrai vs reconstruit ---
   const xs=Array.from({length:nl},(_,l)=>l+1);
