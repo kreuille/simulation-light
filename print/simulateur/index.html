@@ -248,8 +248,18 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. Les anneaux marquent la position nominale de chaque plateforme (orange = désalignée) ; une bille rouge signale un résidu dans le bac, visible dès la couche 0 pour un résidu présent avant l'impression. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
     <div id="mpm3dstage">
       <canvas id="mpm3dcanvas"></canvas>
-      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div><div class="m3d-card" id="mpm3dcells"></div></div>
+      <div class="m3d-hud">
+        <div class="m3d-card" id="mpm3dinfo"></div>
+        <div class="m3d-card m3d-sens" id="mpm3dsens"></div>
+      </div>
+      <div class="m3d-alert" id="mpm3dalert"></div>
       <div class="m3d-scope"><canvas id="mpm3dscope" width="300" height="130"></canvas></div>
+      <div class="m3d-lcd">
+        <canvas id="mpm3dcellmap" width="150" height="112"></canvas>
+        <div id="mpm3dcellcap" style="margin:2px 0 8px"></div>
+        <canvas id="mpm3dlcd" width="150" height="94"></canvas>
+        <div id="mpm3dlcdcap" style="margin-top:3px"></div>
+      </div>
       <div class="m3d-fallback" id="mpm3dfallback" hidden></div>
     </div>
     <div class="m3d-ctl">
@@ -287,8 +297,9 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
   #m3dwrap{margin-top:4px}
   #m3dstage{position:relative;width:100%;height:440px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#141b2e 0%,#0a0e18 70%);border:1px solid var(--line,#d3d8e4)}
   #m3dcanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  #mpm3dstage{position:relative;width:100%;height:360px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#141b2e 0%,#0a0e18 70%);border:1px solid var(--line,#d3d8e4);margin-top:8px}
+  #mpm3dstage{position:relative;width:100%;height:430px;border-radius:12px;overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#141b2e 0%,#0a0e18 70%);border:1px solid var(--line,#d3d8e4);margin-top:8px}
   #mpm3dcanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #mpm3dalert{top:94px}
   #m3dcanvas:active{cursor:grabbing}
   .m3d-hud{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font:500 12px/1.35 var(--mono,ui-monospace,monospace)}
   .m3d-card{background:rgba(9,13,24,.72);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 10px;color:#e8edf7;backdrop-filter:blur(4px)}
@@ -297,10 +308,10 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
   .m3d-bar>i{display:block;height:100%;border-radius:4px}
   .m3d-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:middle}
   .m3d-lcd{position:absolute;bottom:10px;right:10px;pointer-events:none;text-align:center;color:#aeb9d2;font:500 11px/1.2 var(--mono,ui-monospace,monospace)}
-  #m3dlcd,#m3dcells{display:block;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:#05060a}
+  #m3dlcd,#m3dcells,#mpm3dlcd,#mpm3dcellmap{display:block;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:#05060a}
   .m3d-scope{position:absolute;bottom:10px;left:10px;pointer-events:none}
   #m3dscope{display:block;width:300px;max-width:42vw;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(9,13,24,.72);backdrop-filter:blur(4px)}
-  .m3d-alert{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#e0352b;color:#fff;font-weight:700;padding:6px 14px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.45);display:none;font:700 13px/1.2 var(--mono,ui-monospace,monospace)}
+  .m3d-alert{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:min(64%,540px);text-align:center;background:#e0352b;color:#fff;font-weight:700;padding:6px 14px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.45);display:none;font:700 13px/1.3 var(--mono,ui-monospace,monospace)}
   .m3d-ctl{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-top:12px}
   .m3d-ctl button{font:inherit;cursor:pointer;border:1px solid var(--line,#d3d8e4);background:var(--card,#fff);color:inherit;border-radius:7px;padding:5px 11px}
   .m3d-ctl button.on{background:var(--accent,#3b6cff);color:#fff;border-color:var(--accent,#3b6cff)}
@@ -1157,6 +1168,28 @@ Object.assign(I18N,{
 "Écran LCD simulé":["Simulated LCD screen","模拟 LCD 屏幕"],
 "Capteurs (live)":["Sensors (live)","传感器（实时）"],
 "Fusion":["Fusion","融合"],
+"Fusion Z + bac":["Z + vat fusion","Z + 料槽融合"],
+"couche du défaut (2 à {m})":["defect layer (2 to {m})","缺陷层（2 至 {m}）"],
+"Pièce plaquée contre l’écran (UV)":["Part pressed against the screen (UV)","打印件压在屏幕上（UV）"],
+"Pièce décollée du film":["Part peeled off the film","打印件已从离型膜剥离"],
+"Descente vers la couche suivante":["Descending to the next layer","下降至下一层"],
+"Pièce en attente, hors résine":["Part waiting, out of the resin","打印件等待中，离开树脂"],
+"décollement":["detachment","脱离"],
+"rupture de support":["support failure","支撑断裂"],
+"résidu dans le bac":["residue in the vat","料槽内残留"],
+"film FEP détendu":["loose FEP film","FEP 膜松弛"],
+"plateau désaligné":["misaligned platform","平台错位"],
+"résidu déjà dans le bac":["residue already in the vat","料槽内已有残留"],
+"Plateforme #{k} (analysée)":["Platform #{k} (analyzed)","平台 #{k}（已分析）"],
+"Plateforme #{k}":["Platform #{k}","平台 #{k}"],
+"Reconstruite (banc)":["Reconstructed (bench)","重建（测台）"],
+"Écart {d} N":["Gap {d} N","差值 {d} N"],
+"îlot à x≈{x} y≈{y} mm":["island at x≈{x} y≈{y} mm","岛状区位于 x≈{x} y≈{y} mm"],
+"AVANT impression (dès la couche 0)":["BEFORE printing (from layer 0)","打印前（从第 0 层起）"],
+"vu par le banc (couche {l})":["seen by the bench (layer {l})","测台已发现（第 {l} 层）"],
+"non vu par le banc → cellule dédiée requise":["not seen by the shared bench → dedicated cell needed","共享测台未发现 → 需专用传感器"],
+"Écran LCD partagé":["Shared LCD screen","共享 LCD 屏幕"],
+"bande = UV":["band = UV","色带 = UV"],
 "Échelle auto":["Auto scale","自动刻度"],
 "Échelle fixe":["Fixed scale","固定刻度"],
 "Plateau au contact de la résine":["Plate touching the resin","平台接触树脂"],
@@ -1832,7 +1865,7 @@ function mpDefLayer(){const nl=(STATE&&STATE.p&&STATE.p.geom)?STATE.p.geom.areas
 // Éditeur par plateforme (défaut + taille + couche), régénéré quand N change.
 function buildPlates(n){
   const box=$('mpPlates');if(!box)return;mpFaults.length=n;mpSizes.length=n;mpLayers.length=n;
-  const dL=mpDefLayer();let h='';
+  const dL=mpDefLayer(),maxL=(STATE&&STATE.p&&STATE.p.geom)?Math.max(2,STATE.p.geom.areas.length-1):300;let h='';
   for(let k=0;k<n;k++){
     const fv=mpFaults[k]||'normal',sv=mpSizes[k]||'1',lv=mpLayers[k]||dL;mpFaults[k]=fv;mpSizes[k]=sv;mpLayers[k]=lv;
     const usesL=LAYER_FAULTS.includes(fv);
@@ -1841,7 +1874,7 @@ function buildPlates(n){
       '<select class="mp-fault" data-k="'+k+'">'+MP_FAULTS.map(([v,l])=>'<option value="'+v+'"'+(v===fv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
       '<select class="mp-size" data-k="'+k+'">'+MP_SIZES.map(([v,l])=>'<option value="'+v+'"'+(v===sv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
       '<span class="note" style="opacity:.8">'+T('couche')+'</span>'+
-      '<input type="number" class="mp-layer" data-k="'+k+'" min="2" step="1" value="'+lv+'" title="'+T('couche du défaut')+'" style="width:56px"'+(usesL?'':' disabled')+'>'+
+      '<input type="number" class="mp-layer" data-k="'+k+'" min="2" max="'+maxL+'" step="1" value="'+lv+'" title="'+T('couche du défaut (2 à {m})',{m:maxL})+'" style="width:56px"'+(usesL?'':' disabled')+'>'+
       '</label>';
   }
   box.innerHTML=h;
@@ -1849,9 +1882,10 @@ function buildPlates(n){
   renderMpTabs(n);
 }
 // Détection réelle (voie Z) sur une force : réutilise sensors->prep->features->detect->verdict.
-function detectV(sim,P,nl){
+function detectV(sim,P,nl,noiseMul){
+  noiseMul=noiseMul||1;   // banc partagé : seuil élevé pour refléter l'incertitude de la reconstruction
   const se=sensors(sim,P);prep(se.zc,P.median,false);
-  const flags=detect(features(se.zc,nl),P.geom.areas,'z',P.noise*resFactor(P),P.app,P.machine.fstall);
+  const flags=detect(features(se.zc,nl),P.geom.areas,'z',P.noise*resFactor(P)*noiseMul,P.app,P.machine.fstall);
   return verdict(flags,P);
 }
 // Résolution d'un système linéaire n×n (élimination de Gauss-Jordan), pour l'attribution.
@@ -1952,11 +1986,15 @@ function computeMulti(){
   const cogResid=misResC>0?Math.sqrt(misResN/misResC):0;   // distance de CdG hors enveloppe (mm) — tend vers 0 quand les plateformes remplissent le bac
   const misRxm=misResC>0?(mcx/misResC-hcx):0,misRym=misResC>0?(mcy/misResC-hcy):0;   // direction du CdG mesuré (vers la charge décalée)
   const errRms=errNum.map(e=>Math.sqrt(e/Ns)/(Math.sqrt(errDen/Ns)||1));
+  // Le banc partagé reconstruit chaque force en combinant les 4 cellules : cette combinaison amplifie le bruit
+  // des cellules d'un facteur = norme de la ligne de Pinv. Le seuil de détection du banc partagé est relevé d'autant,
+  // sinon la reconstruction d'une plateforme SAINE déclenche de fausses alertes (le bruit des cellules s'y propage).
+  const noiseGain=Pinv.map(row=>Math.hypot(row[0],row[1],row[2],row[3]));
   const shareds=[];                                // détection réelle sur la force reconstruite
   for(let k=0;k<n;k++){
     const simH=Object.assign({},sims[k],{F:Fhat[k]});
     const P=clone(base);P.scen=faults[k];P.seed=(base.seed||1)*131+k*17+3;P.L=Ls[k];P.geom.areas=P.geom.areas.map(a=>a*sizes[k]);
-    shareds.push(detectV(simH,P,nl));
+    shareds.push(detectV(simH,P,nl,Math.max(1,noiseGain[k])));
   }
   // Centre de gravité : barycentre pondéré par la taille vs CdG mesuré à la couche du défaut.
   let lt=0,tmax=-1;const sump=new Array(nl).fill(0),anyFault=faults.some(f=>f&&f!=='normal');
@@ -2141,11 +2179,17 @@ $('rsel').addEventListener('input',renderReal);
 if($('tabMono'))$('tabMono').addEventListener('click',()=>setView('mono'));
 if($('tabMulti'))$('tabMulti').addEventListener('click',()=>setView('multi'));
 if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);run();});
-if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;
-  if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;const ly=t.parentNode.querySelector('.mp-layer');if(ly)ly.disabled=!LAYER_FAULTS.includes(t.value);}
-  else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;
-  else if(t.classList.contains('mp-layer'))mpLayers[k]=Math.max(2,Math.round(+t.value||mpDefLayer()));
-  renderMpTabs(mpFaults.length);run();});
+if($('mpPlates')){
+  let mpDeb;const mpRun=()=>{clearTimeout(mpDeb);mpDeb=setTimeout(()=>{renderMpTabs(mpFaults.length);run();},180);};
+  const mpLayerMax=()=>{const nl=(mpBaseP&&mpBaseP.geom)?mpBaseP.geom.areas.length:(STATE&&STATE.p&&STATE.p.geom?STATE.p.geom.areas.length:60);return Math.max(2,nl-1);};
+  $('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;
+    if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;const ly=t.parentNode.querySelector('.mp-layer');if(ly)ly.disabled=!LAYER_FAULTS.includes(t.value);renderMpTabs(mpFaults.length);run();}
+    else if(t.classList.contains('mp-size')){mpSizes[k]=t.value;mpRun();}
+    else if(t.classList.contains('mp-layer')){const v=+t.value;if(isFinite(v)&&v>0){mpLayers[k]=v;}mpRun();}});
+  $('mpPlates').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('mp-layer'))return;
+    const k=+t.dataset.k,v=Math.max(2,Math.min(mpLayerMax(),Math.round(+t.value||mpDefLayer())));
+    mpLayers[k]=v;t.value=v;renderMpTabs(mpFaults.length);run();});
+}
 if($('mpTabs'))$('mpTabs').addEventListener('click',e=>{const b=e.target.closest('.mptab');if(b)setAnalyze(+b.dataset.mk);});
 if($('mpDetVerdict'))$('mpDetVerdict').addEventListener('click',e=>{const b=e.target.closest('.mp-openmono');if(b)openInMono(+b.dataset.k);});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
@@ -2442,13 +2486,13 @@ function initM3D(){
       {n:'Cellule bras Z',v:appChan('z',M.tcur),c:css('--s-z')||'#ffd54a',k:'z'},
       {n:'4 cellules bac (somme)',v:appChan('vat',M.tcur),c:css('--s-vat')||'#4ad5c0',k:'vat'},
       {n:'StallGuard (estimé)',v:appChan('sg',M.tcur),c:css('--s-sg')||'#ff8a5c',k:'sg'},
-      {n:'Fus',v:appChan('fus',M.tcur),c:'#b794f6',k:'fus'}
+      {n:'Fusion Z + bac',v:appChan('fus',M.tcur),c:'#b794f6',k:'fus'}
     ]:[
       {n:'Force réelle',v:sim.F[M.curI],c:css('--s-true')||'#9aa4bb'},
       {n:'Cellule bras Z',v:interp(STATE.s.zc,M.te).v,c:css('--s-z')||'#ffd54a',k:'z'},
       {n:'4 cellules bac (somme)',v:interp(STATE.s.vat,M.te).v,c:css('--s-vat')||'#4ad5c0',k:'vat'},
       {n:'StallGuard (estimé)',v:sgVal(M.te),c:css('--s-sg')||'#ff8a5c',k:'sg'},
-      {n:'Fus',v:interp(STATE.s.fus,M.te).v,c:'#b794f6',k:'fus'}
+      {n:'Fusion Z + bac',v:interp(STATE.s.fus,M.te).v,c:'#b794f6',k:'fus'}
     ];
     let h='';
     for(const r of rows){
@@ -2783,18 +2827,23 @@ function initMultiView(){
   function drawScope(){
     const c=$('mpm3dscope');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height;g.clearRect(0,0,W,H);
     const s=mpState;if(!s||!s.scZ)return;
-    const sp=MV.speed==='max'?240:MV.speed,win=Math.max(0.4,Math.min(MV.playT,sp*4)),t1=Math.min(MV.playT,MV.tcur+0.1*win),t0=t1-win,T=s.motion.T,N=s.scZ.length;
+    const sp=MV.speed==='max'?240:MV.speed,win=Math.max(0.4,Math.min(MV.playT,sp*4)),t1=Math.min(MV.playT,MV.tcur+0.1*win),t0=t1-win,T=s.motion.T,PH=s.motion.PH,N=s.scZ.length;
     const val=(arr,t)=>{let lo=0,hi=N-1;if(t<=T[0])return arr[0];if(t>=T[hi])return arr[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m;}return arr[lo];};
     const vat=t=>val(s.scC[0],t)+val(s.scC[1],t)+val(s.scC[2],t)+val(s.scC[3],t);
     let lo=1e9,hi=-1e9;const NP=Math.max(60,W|0);
     for(let p=0;p<=NP;p++){const t=t0+win*p/NP,a=val(s.scZ,t),b=vat(t);if(a<lo)lo=a;if(a>hi)hi=a;if(b<lo)lo=b;if(b>hi)hi=b;}
     if(!(hi>lo)){lo=-1;hi=1;}const pd=(hi-lo)*0.12+0.05;lo-=pd;hi+=pd;
     const X=t=>(t-t0)/win*W,Y=v=>H*(1-(v-lo)/(hi-lo));
+    // bandes d'exposition UV (phase 0 = écran allumé) — comme en mono
+    g.fillStyle='rgba(155,92,255,.16)';let st=-1;
+    for(let i=0;i<N;i++){const e=PH[i]===0&&T[i]>=t0&&T[i]<=t1;if(e&&st<0)st=i;else if(!e&&st>=0){g.fillRect(X(T[st]),0,Math.max(1,X(T[i])-X(T[st])),H);st=-1;}}
+    if(st>=0)g.fillRect(X(T[st]),0,Math.max(1,X(Math.min(t1,T[N-1]))-X(T[st])),H);
     if(lo<0&&hi>0){g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke();}
     const line=(f,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let p=0;p<=NP;p++){const t=t0+win*p/NP,x=X(t),y=Y(f(t));p?g.lineTo(x,y):g.moveTo(x,y);}g.stroke();};
     line(vat,'#4ad5c0',1.3);line(t=>val(s.scZ,t),'#ffd54a',1.8);
     g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(X(MV.tcur),0);g.lineTo(X(MV.tcur),H);g.stroke();
     g.fillStyle='#9fb0d0';g.font='10px ui-monospace,monospace';g.textAlign='left';g.fillText(T0('somme Z (N) · bac (N)'),4,11);
+    g.fillStyle='#c39bff';g.textAlign='right';g.fillText(T0('bande = UV'),W-4,11);
   }
   function T0(fr){return T(fr);}
   // Mini-oscilloscope par plateforme : force vraie vs reconstruite, qui défile avec l'animation (adaptatif au nombre de plateformes).
@@ -2822,19 +2871,91 @@ function initMultiView(){
       g.fillText('#'+(k+1)+' '+T(({normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film',align:'désaligné',residue0:'résidu avant'})[s.faults[k]]||s.faults[k]),gx+9,gy+13);
     }
   }
+  // Helpers locaux (cap/setTxt sont définis dans la portée mono, pas ici).
+  function cap(x){return x.charAt(0).toUpperCase()+x.slice(1);}
+  function setTxt(id,t){const e=$(id);if(e)e.textContent=t;}
+  // Nom de phase + état « dans/hors résine » (le multi partage un seul axe Z, donc un seul état global).
+  const MPPH={0:'Exposition',1:'Arrachement',2:'Descente',3:'Attente en haut',4:'Attente en bas'};
+  const MPRES={0:'Pièce plaquée contre l’écran (UV)',1:'Pièce décollée du film',2:'Descente vers la couche suivante',3:'Pièce en attente, hors résine',4:'Pièce en attente, hors résine'};
+  const MPFT={detach:'décollement',support:'rupture de support',residue:'résidu dans le bac',fep:'film FEP détendu',align:'plateau désaligné',residue0:'résidu déjà dans le bac'};
+  // Événements de défaut localisés dans l'ESPACE (plateforme + position) et le TEMPS (avant / pendant l'impression).
+  function faultEvents(s){const ev=[];for(let k=0;k<s.n;k++){const f=s.faults[k];if(!f||f==='normal')continue;
+    const pre=(f==='residue0'||f==='align'),layer=pre?0:(s.Ls&&s.Ls[k]!=null?s.Ls[k]:s.L);
+    const rm=(s.resMarks||[]).find(m=>m.k===k);
+    ev.push({k,type:f,pre,layer,resPos:rm?{x:rm.x,y:rm.y}:null});}return ev;}
+  function activeEvent(s,curLy){const ev=faultEvents(s).filter(e=>curLy>=e.layer);if(!ev.length)return null;
+    const sel=(mpAnalyze||1)-1,a=ev.find(e=>e.k===sel);if(a)return a;
+    ev.sort((x,y)=>y.layer-x.layer||x.k-y.k);return ev[0];}
+  // Carte des 4 cellules du bac + centre de gravité instantané (comme en mono).
+  function drawCellMap(){
+    const c=$('mpm3dcellmap');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height,s=mpState;
+    g.clearRect(0,0,W,H);g.fillStyle='#070a12';g.fillRect(0,0,W,H);if(!s||!s.scC)return;
+    const pad=18,top=16,bw=W-2*pad,bh=H-top-pad,i=idxT(MV.tcur),v=cc=>s.scC[cc]?s.scC[cc][i]:0;
+    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1;g.strokeRect(pad,top,bw,bh);
+    const cp=[[pad,top+bh],[pad+bw,top+bh],[pad+bw,top],[pad,top]];       // 0 AvG, 1 AvD, 2 ArD, 3 ArG
+    const F=[v(0),v(1),v(2),v(3)],mx=Math.max(2,Math.abs(F[0]),Math.abs(F[1]),Math.abs(F[2]),Math.abs(F[3]));
+    for(let j=0;j<4;j++){const t=Math.min(1,Math.abs(F[j])/mx);
+      g.fillStyle='rgba('+Math.round(90+165*t)+','+Math.round(210-150*t)+','+Math.round(190-150*t)+',.92)';
+      g.beginPath();g.arc(cp[j][0],cp[j][1],4+6*t,0,7);g.fill();
+      g.fillStyle='#c6d0e4';g.font='9px ui-monospace,monospace';g.textAlign=(j===1||j===2)?'right':'left';g.textBaseline=(j>=2)?'top':'bottom';
+      g.fillText(fmt(F[j],0),cp[j][0]+((j===1||j===2)?-8:8),cp[j][1]+((j>=2)?7:-7));}
+    const sum=F[0]+F[1]+F[2]+F[3];
+    if(sum>2){const gx=s.M.vatW*(F[1]+F[2])/sum,gy=s.M.vatH*(F[2]+F[3])/sum,d=Math.hypot(gx-s.bx,gy-s.by),off=d>Math.max(2,s.M.vatW*0.05);
+      const sx=pad+bw*gx/s.M.vatW,sy=top+bh*(1-gy/s.M.vatH),nx=pad+bw*s.bx/s.M.vatW,ny=top+bh*(1-s.by/s.M.vatH);
+      g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=1;g.beginPath();g.moveTo(nx-4,ny);g.lineTo(nx+4,ny);g.moveTo(nx,ny-4);g.lineTo(nx,ny+4);g.stroke();
+      g.strokeStyle=off?'#ff5a5a':'#ffe066';g.lineWidth=1.8;g.beginPath();g.moveTo(sx-6,sy);g.lineTo(sx+6,sy);g.moveTo(sx,sy-6);g.lineTo(sx,sy+6);g.stroke();
+      setTxt('mpm3dcellcap',(off?T('CdG décalé {d} mm',{d:fmt(d,1)}):T('Charge centrée')));}
+    else setTxt('mpm3dcellcap',T('Centre de gravité'));
+    g.fillStyle='#9fb0d0';g.font='10px ui-monospace,monospace';g.textAlign='left';g.textBaseline='alphabetic';g.fillText(T('4 cellules du bac')+' (N)',4,11);
+  }
+  // Écran LCD partagé : empreinte de chaque plateforme, allumée en violet pendant l'exposition ; billes rouges = résidus.
+  function drawLcd(){
+    const c=$('mpm3dlcd');if(!c||!c.getContext)return;const g=c.getContext('2d'),W=c.width,H=c.height,s=mpState;
+    g.clearRect(0,0,W,H);g.fillStyle='#05060a';g.fillRect(0,0,W,H);if(!s||!s.aPos)return;
+    const M=s.M,pad=6,sc=Math.min((W-2*pad)/M.vatW,(H-2*pad)/M.vatH),on=MV.curPh===0;
+    const PX=(x,y)=>[pad+x*sc,H-(pad+y*sc)];
+    const CT=[];
+    for(let k=0;k<s.n;k++){const[cx,cy]=PX(s.aPos[k].x,s.aPos[k].y),rw=Math.max(3,s.cw*0.42*Math.sqrt(s.sizes[k]||1)*sc),rh=Math.max(2,s.ch*0.42*Math.sqrt(s.sizes[k]||1)*sc),fl=s.faults[k]&&s.faults[k]!=='normal';
+      g.beginPath();g.ellipse(cx,cy,rw,rh,0,0,7);
+      if(on){g.fillStyle=fl?'rgba(255,120,120,.9)':'rgba(185,135,255,.92)';g.fill();}else{g.strokeStyle=fl?'rgba(255,120,120,.8)':'rgba(150,162,196,.6)';g.lineWidth=1;g.stroke();}
+      CT.push([cx,cy-rh-2,on]);}
+    for(const m of (s.resMarks||[])){if((MV.curLy||0)<m.from)continue;const[rx,ry]=PX(m.x,m.y);g.fillStyle='#ff3b30';g.beginPath();g.arc(rx,ry,2.2,0,7);g.fill();}
+    g.font='8px ui-monospace,monospace';g.textAlign='center';g.textBaseline='bottom';
+    for(let k=0;k<CT.length;k++){g.fillStyle=CT[k][2]?'#e8ddff':'#9fb0d0';g.fillText('#'+(k+1),CT[k][0],CT[k][1]);}
+    g.fillStyle=on?'#c39bff':'#9fb0d0';g.font='10px ui-monospace,monospace';g.textAlign='left';g.textBaseline='alphabetic';g.fillText('L'+((MV.curLy||0)+1)+'/'+s.nl+(on?'  ·  UV':''),5,12);
+    setTxt('mpm3dlcdcap',T('Écran LCD partagé'));
+  }
   function hud(){
-    const s=mpState;if(!s)return;const info=$('mpm3dinfo');
-    const PH={0:T('exposition'),1:T('arrachement'),2:T('descente'),3:T('attente'),4:T('attente')};
-    if(info){let dots='';for(let k=0;k<s.n;k++){const f=s.faults[k]&&s.faults[k]!=='normal';dots+='<span style="display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 2px;background:'+(f?'#ff5a5a':'#86d6a0')+'"></span>';}
-      info.innerHTML='<b>'+T('Couche')+' '+((MV.curLy||0)+1)+' / '+s.nl+'</b> · '+(PH[MV.curPh]||'')+'<br>'+dots;}
-    const cc=$('mpm3dcells');
-    if(cc&&s.scC){const i=idxT(MV.tcur),v=c=>s.scC[c]?s.scC[c][i]:0,z=s.scZ?s.scZ[i]:0;
-      const F0=v(0),F1=v(1),F2=v(2),F3=v(3),sum=F0+F1+F2+F3;
-      let cg='';if(sum>2){const gx=s.M.vatW*(F1+F2)/sum,gy=s.M.vatH*(F2+F3)/sum,d=Math.hypot(gx-s.bx,gy-s.by);cg='<div style="color:#4ad5c0;margin-top:3px">⊕ '+T('CdG décalé {d} mm',{d:fmt(d,1)})+'</div>';}
-      cc.innerHTML='<div style="font-weight:600">'+T('4 cellules du bac (N)')+'</div>'+
-        '<div style="display:grid;grid-template-columns:42px 42px;gap:2px 8px;margin-top:3px;text-align:right">'+
-        '<span>'+fmt(F3,0)+'</span><span>'+fmt(F2,0)+'</span><span>'+fmt(F0,0)+'</span><span>'+fmt(F1,0)+'</span></div>'+
-        '<div style="margin-top:3px;color:#ffd54a">Z: '+fmt(z,0)+' N</div>'+cg;}
+    const s=mpState;if(!s)return;const info=$('mpm3dinfo'),sel=(mpAnalyze||1)-1,ph=MV.curPh|0;
+    if(info){let dots='';for(let k=0;k<s.n;k++){const f=s.faults[k]&&s.faults[k]!=='normal';dots+='<span title="#'+(k+1)+'" style="display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 2px;outline:'+(k===sel?'2px solid #fff':'none')+';background:'+(f?'#ff5a5a':'#86d6a0')+'"></span>';}
+      info.innerHTML='<b>'+cap(T('couche {l}',{l:(MV.curLy||0)+1}))+' / '+s.nl+'</b>'+
+        '<div>'+T(MPPH[ph]||'')+(ph===0?' · <span style="color:#c39bff">'+T('UV allumé')+'</span>':'')+'</div>'+
+        '<div style="color:#ffcf8a">'+T(MPRES[ph]||'')+'</div>'+
+        '<div style="margin-top:4px">'+dots+'</div>';}
+    // Barres capteurs de la plateforme analysée : force réelle vs reconstruite par le banc partagé.
+    const sb=$('mpm3dsens');
+    if(sb&&s.Fk&&s.Fhat){const i=idxT(MV.tcur),fr=s.Fk[sel]?s.Fk[sel][i]:0,fh=s.Fhat[sel]?s.Fhat[sel][i]:0;
+      let pm=2;for(const a of [s.Fk[sel],s.Fhat[sel]])if(a)for(let j=0;j<a.length;j++){const x=Math.abs(a[j]);if(x>pm)pm=x;}
+      const sh=s.shareds&&s.shareds[sel],fault=sh&&sh.first!=null&&(MV.curLy||0)>=sh.first;
+      const bar=(nm,val,col)=>{const w=Math.max(2,Math.min(100,Math.abs(val)/pm*100));
+        return '<span><span class="m3d-dot" style="background:'+(fault?'#ff3b30':'rgba(255,255,255,.18)')+'"></span><span style="color:'+col+'">'+nm+'</span></span>'+
+          '<span class="m3d-bar"><i style="width:'+w+'%;background:'+col+'"></i></span><span>'+fmt(val,1)+' N</span>';};
+      sb.innerHTML='<span style="grid-column:1/-1;font-weight:600;color:#fff">'+T('Plateforme #{k} (analysée)',{k:sel+1})+'</span>'+
+        bar(T('Force réelle'),fr,'#9aa4bb')+
+        bar(T('Reconstruite (banc)'),fh,'#4ad5c0')+
+        '<span style="grid-column:1/-1;color:#9fb0d0">'+T('Écart {d} N',{d:fmt(Math.abs(fr-fh),1)})+'</span>';}
+    // Bandeau d'alerte : localise le défaut dans l'espace et le temps + indique si le banc partagé l'a vu.
+    const al=$('mpm3dalert');
+    if(al){const e=activeEvent(s,MV.curLy||0);
+      if(!e)al.style.display='none';
+      else{const sh=s.shareds&&s.shareds[e.k],seen=sh&&sh.first!=null;
+        let pos='';if(e.resPos)pos=' · '+T('îlot à x≈{x} y≈{y} mm',{x:fmt(e.resPos.x,0),y:fmt(e.resPos.y,0)});
+        else if(e.type==='align')pos=' · '+T('CdG décalé {d} mm',{d:fmt(s.shift||0,1)});
+        const when=e.pre?T('AVANT impression (dès la couche 0)'):T('couche {l}',{l:e.layer+1});
+        const seenTxt=seen?T('vu par le banc (couche {l})',{l:sh.first+1}):T('non vu par le banc → cellule dédiée requise');
+        al.style.background=e.pre?'#b8860b':(seen?'#e0352b':'#9a3412');
+        al.style.display='block';
+        al.innerHTML='⚠ '+T('Plateforme #{k}',{k:e.k+1})+' : '+T(MPFT[e.type]||e.type)+' — '+when+pos+'<br><span style="font-weight:500;font-size:11px">'+seenTxt+'</span>';}}
     const o=$('mpmlayero');if(o)o.textContent=((MV.curLy||0)+1)+' / '+s.nl;
     const cl=$('mpmclock');if(cl)cl.textContent=fmt(MV.tcur,1)+' / '+fmt(MV.playT,1)+' s';
     const tl=$('mpmtime');if(tl&&tl!==document.activeElement)tl.value=MV.playT?Math.round(MV.tcur/MV.playT*1000):0;
@@ -2846,7 +2967,7 @@ function initMultiView(){
     if(vis&&mpState&&mpState.motion){
       if(MV.playing&&MV.playT>0){const dt=MV.lastRAF?Math.min(0.1,(now-MV.lastRAF)/1000):0,sp=MV.speed==='max'?Math.max(MV.playT,1):MV.speed;MV.tcur+=dt*sp;if(MV.tcur>=MV.playT)MV.tcur=0;}
       if(MV.built){resize();update();const ty=0.5,c=MV.cam;camera.position.set(c.rad*Math.cos(c.el)*Math.sin(c.az),ty+c.rad*Math.sin(c.el),c.rad*Math.cos(c.el)*Math.cos(c.az));camera.lookAt(0,ty,0);renderer.render(scene,camera);}
-      drawScope();drawGrid();hud();
+      drawScope();drawGrid();drawCellMap();drawLcd();hud();
     }else{MV.lastRAF=0;}
     MV.lastRAF=vis?now:0;requestAnimationFrame(frame);
   }
