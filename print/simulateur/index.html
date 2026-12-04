@@ -428,6 +428,10 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
       <div class="ctl"><label for="mpN">Nombre de plateformes <output id="mpNo"></output></label><input id="mpN" type="range" min="2" max="8" step="1" value="4"></div>
     </div>
     <div class="sub-panel" style="margin-top:4px"><span class="note">Défaut et taille de chaque plateforme (défauts simultanés possibles) :</span><div id="mpPlates" class="checks" style="margin-top:6px"></div></div>
+    <div class="controls" style="margin-top:6px">
+      <div class="ctl"><label for="mpAnalyze">Plateforme analysée en détail</label><select id="mpAnalyze"></select></div>
+    </div>
+    <div id="mpAnalyzeBanner" class="note" style="margin-top:4px"></div>
     <div class="two">
       <div class="sub-panel"><h3>Pic d'arrachement par couche (somme Z + par plateforme)</h3><canvas id="mpForce" aria-label="Force par couche"></canvas></div>
       <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
@@ -1168,6 +1172,11 @@ Object.assign(I18N,{
 "Plusieurs plateformes sur un seul axe Z":["Several platforms on a single Z axis","单个 Z 轴上的多个平台"],
 "Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The single-platform simulator above stays unchanged. Each platform can have its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方的单平台模拟器保持不变。每个平台可有各自的故障（可同时发生）和各自的尺寸。"],
 "Nombre de plateformes":["Number of platforms","平台数量"],
+"Plateforme analysée en détail":["Platform analysed in detail","详细分析的平台"],
+"— vue mono (config partagée)":["— single view (shared config)","— 单视图（共享配置）"],
+"plateforme #{k}":["platform #{k}","平台 #{k}"],
+"Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Every analysis panel on the page (above: sensor cards, curves, settling, peel peak, compression, residue, vat, flatness, machine view) now shows platform #{k}. Its fault and size are set in the editor above.","页面上所有分析面板（上方：传感器卡片、曲线、稳定、剥离峰值、压缩、残留、料槽、平整度、机器视图）现在显示平台 #{k}。其故障和尺寸在上方编辑器中设置。"],
+"Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.":["Pick a platform to recompute the whole page for it (same panels as single mode). “— single view” keeps the shared configuration.","选择一个平台以在整页上为其重新计算（与单平台模式相同的面板）。“— 单视图”保持共享配置。"],
 "Défaut et taille de chaque plateforme (défauts simultanés possibles) :":["Fault and size of each platform (simultaneous faults allowed):","每个平台的故障与尺寸（可同时发生故障）："],
 "Pic d'arrachement par couche (somme Z + par plateforme)":["Peel peak per layer (Z sum + per platform)","逐层剥离峰值（Z 总和 + 各平台）"],
 "Vue de dessus (plateformes + centre de gravité)":["Top view (platforms + center of gravity)","俯视图（平台 + 重心）"],
@@ -1178,6 +1187,8 @@ Object.assign(I18N,{
 "support":["support","支撑"],
 "résidu":["residue","残渣"],
 "film":["loose film","离型膜松弛"],
+"désaligné":["tilted","倾斜"],
+"résidu avant":["residue before","打印前残留"],
 "sain":["healthy","正常"],
 "Pic d'arrachement (N)":["Peel peak (N)","剥离峰值 (N)"],
 "couche":["layer","层"],
@@ -1570,6 +1581,7 @@ function renderLangUI(){
 function setLang(l,keep){
   LANG=l;try{if(!keep)localStorage.setItem('msla-lang',l)}catch(e){}
   translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();outputs();
+  if($('mpN'))buildPlates(+$('mpN').value);
   if(STATE)renderAll();if(FIT)renderReal();if(MSG)renderMsg();
   if(FITMSG)$('fitMsg').textContent=T("Profils mis à jour. Le tableau montre maintenant l'écart restant après recalage.");
   if(COPYMSG)$('copyMsg').textContent=T(COPYMSG.k,COPYMSG.v);
@@ -1657,6 +1669,33 @@ function renderSel(){renderC1();renderC4();renderStab()}
 // (même mouvement Z partagé -> mêmes temps), puis on superpose : la cellule Z voit la
 // somme, les 4 cellules du bac donnent le centre de gravité qui localise un défaut.
 let mpTimer=null,mpState=null,MV3D=null;
+// Plateforme analysée en détail (drill-down) : 0 = vue mono normale, k = toute la page montre la plateforme #k.
+let mpAnalyze=0,mpBaseP=null;
+// Profil d'une plateforme : profil partagé + défaut/taille/graine de la plateforme #k (identique à computeMulti).
+function mpProfile(k,base){
+  const P=clone(base);P.scen=mpFaults[k-1]||'normal';P.seed=(base.seed||1)*131+(k-1)*17+3;
+  const sz=+(mpSizes[k-1]||1);P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
+  return P;
+}
+// Remplit le sélecteur « plateforme analysée » (0 = vue mono, 1..n = plateformes).
+function fillMpAnalyze(n){
+  const sel=$('mpAnalyze');if(!sel)return;const cur=+sel.value||mpAnalyze||0;
+  let h='<option value="0">'+T('— vue mono (config partagée)')+'</option>';
+  for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme #{k}',{k})+'</option>';
+  sel.innerHTML=h;sel.value=String(cur>=0&&cur<=n?cur:0);
+}
+// Bannière rappelant quelle plateforme les panneaux d'analyse concernent.
+function mpBanner(){
+  const el=$('mpAnalyzeBanner');if(!el)return;
+  if(mpAnalyze>0)el.innerHTML='🔍 '+T("Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
+  else el.innerHTML=T("Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.");
+}
+// Choisit la plateforme analysée : met à jour le sélecteur, synchronise le défaut affiché et recalcule.
+function setAnalyze(k){
+  mpAnalyze=k;const sel=$('mpAnalyze');if(sel)sel.value=String(k);
+  if(k>0&&mpFaults[k-1]&&$('scen')){$('scen').value=mpFaults[k-1];outputs();}
+  mpBanner();run();
+}
 function mpGrid(n,M){
   const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
   const mx=M.vatW*0.1,my=M.vatH*0.1,W=M.vatW-2*mx,H=M.vatH-2*my,cw=W/cols,ch=H/rows,pos=[];
@@ -1664,7 +1703,7 @@ function mpGrid(n,M){
   return {pos,cols,rows,cw,ch};
 }
 let mpFaults=[],mpSizes=[];
-const MP_FAULTS=[['normal','aucun'],['detach','décollé'],['support','support'],['residue','résidu'],['fep','film']];
+const MP_FAULTS=[['normal','aucun'],['detach','décollé'],['support','support'],['residue','résidu'],['fep','film'],['align','désaligné'],['residue0','résidu avant']];
 const MP_SIZES=[['0.6','0,6×'],['0.8','0,8×'],['1','1×'],['1.25','1,25×'],['1.5','1,5×']];
 // Éditeur par plateforme (défaut + taille), régénéré quand N change.
 function buildPlates(n){
@@ -1679,6 +1718,8 @@ function buildPlates(n){
       '</label>';
   }
   box.innerHTML=h;
+  if(mpAnalyze>n)mpAnalyze=0;
+  fillMpAnalyze(n);mpBanner();
 }
 // Détection réelle (voie Z) sur une force : réutilise sensors->prep->features->detect->verdict.
 function detectV(sim,P,nl){
@@ -1702,7 +1743,7 @@ function computeMulti(){
   if(!STATE||!STATE.p||!$('mpN'))return;
   const n=+$('mpN').value,o=$('mpNo');if(o)o.textContent=n;
   const box=$('mpPlates');if(box&&box.querySelectorAll('.mp-fault').length!==n)buildPlates(n);
-  const base=STATE.p,M=base.machine,nl=base.geom.areas.length,{pos}=mpGrid(n,M);
+  const base=mpBaseP||STATE.p,M=base.machine,nl=base.geom.areas.length,{pos}=mpGrid(n,M);
   const sizes=[],sims=[],Fk=[],peak=[],faults=[],golds=[];
   for(let k=0;k<n;k++){
     const sz=+(mpSizes[k]||1),scen=mpFaults[k]||'normal';
@@ -1813,7 +1854,7 @@ function drawMulti(){
   }
 }
 function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
-function run(){outputs();STATE=runAll(readP());renderAll()}
+function run(){outputs();const base=readP();mpBaseP=base;STATE=runAll((mpAnalyze>0&&mpFaults.length>=mpAnalyze)?mpProfile(mpAnalyze,base):base);renderAll()}
 let tmr;const deb=()=>{outputs();clearTimeout(tmr);tmr=setTimeout(run,180)};
 $('pm').addEventListener('change',e=>selectPreset('machine',e.target.value));
 $('pr').addEventListener('change',e=>selectPreset('resin',e.target.value));
@@ -1825,8 +1866,11 @@ $('demoRec').addEventListener('click',()=>{showMsg(()=>T("Génération de l'exem
 $('applyFit').addEventListener('click',applyFit);
 $('rsel').addEventListener('input',renderReal);
 ['scen','L','resT','resD','resOff','temp','noise','rate','median','shockRate',...NZ.map(k=>'nz-'+k)].forEach(id=>$(id).addEventListener('input',deb));
-if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);mpSchedule();});
-if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault'))mpFaults[k]=t.value;else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;mpSchedule();});
+if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);if(mpAnalyze>0)run();else mpSchedule();});
+if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;if(mpAnalyze===k+1&&$('scen')){$('scen').value=t.value;outputs();}}else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;if(mpAnalyze>0)run();else mpSchedule();});
+if($('mpAnalyze'))$('mpAnalyze').addEventListener('input',()=>setAnalyze(+$('mpAnalyze').value));
+// En mode drill-down, le scénario en haut pilote le défaut de la plateforme analysée (et inversement).
+$('scen').addEventListener('input',()=>{if(mpAnalyze>0){mpFaults[mpAnalyze-1]=$('scen').value;const s=document.querySelector('.mp-fault[data-k="'+(mpAnalyze-1)+'"]');if(s)s.value=$('scen').value;}});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
 ['ckT','ckD','ckPos','ckV','ckZ','ckH'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderC5()}));
 ['bcState','bcResin','bcLeak'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderVat()}));
