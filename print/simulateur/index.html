@@ -1874,7 +1874,7 @@ function buildPlates(n){
       '<select class="mp-fault" data-k="'+k+'">'+MP_FAULTS.map(([v,l])=>'<option value="'+v+'"'+(v===fv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
       '<select class="mp-size" data-k="'+k+'">'+MP_SIZES.map(([v,l])=>'<option value="'+v+'"'+(v===sv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
       '<span class="note" style="opacity:.8">'+T('couche')+'</span>'+
-      '<input type="number" class="mp-layer" data-k="'+k+'" min="2" max="'+maxL+'" step="1" value="'+lv+'" title="'+T('couche du défaut (2 à {m})',{m:maxL})+'" style="width:56px"'+(usesL?'':' disabled')+'>'+
+      '<input type="number" class="mp-layer" data-k="'+k+'" min="2" max="'+maxL+'" step="1" value="'+lv+'" title="'+T('couche du défaut (2 à {m})',{m:maxL})+'" style="width:76px;min-width:76px;flex:0 0 auto"'+(usesL?'':' disabled')+'>'+
       '</label>';
   }
   box.innerHTML=h;
