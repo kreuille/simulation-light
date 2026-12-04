@@ -114,6 +114,14 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
 .msg{font-size:13.5px;padding:8px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg)}
 .msg.err{border-color:var(--bad);color:var(--bad)}
 .section-mark{font:500 12px var(--f-mono);color:var(--accent);letter-spacing:.5px;text-transform:uppercase}
+.viewtabs{display:flex;gap:8px;flex-wrap:wrap}
+.viewtab{font:600 15px var(--f-body);cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:10px;padding:10px 18px}
+.viewtab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mptabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 2px}
+.mptab{font:600 13px var(--f-mono);cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 13px}
+.mptab.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mptab.faulty{border-color:#e0352b;color:#c22}
+.mptab.on.faulty{background:#e0352b;border-color:#e0352b;color:#fff}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -133,6 +141,11 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
       <ul id="langMenu" role="menu" hidden></ul>
     </div>
   </header>
+
+  <nav class="viewtabs" role="tablist" aria-label="Mode de simulation">
+    <button id="tabMono" class="viewtab on" type="button" role="tab" aria-selected="true">Une plateforme</button>
+    <button id="tabMulti" class="viewtab" type="button" role="tab" aria-selected="false">Multi-plateforme</button>
+  </nav>
 
   <section class="panel" aria-label="Profils">
     <span class="section-mark">1 · Profils</span>
@@ -162,7 +175,7 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     </details>
   </section>
 
-  <section class="panel" aria-label="Scénario">
+  <section class="panel" aria-label="Scénario" data-only="mono">
     <span class="section-mark">2 · Scénario</span>
     <div class="controls">
       <div class="ctl">
@@ -210,10 +223,50 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <p class="note">Niveau efficace (RMS) de chaque parasite vu par chaque capteur, après la moyenne interne du HX711. À 10 mesures/s, le HX711 moyenne sur 100 ms : le 50 Hz disparaît et le ventilateur est écrasé, mais le pic d'arrachement est lissé.</p>
   </section>
 
-  <div id="mpTopBadge" hidden style="margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-    <span id="mpTopBadgeText" style="flex:1;min-width:220px;color:var(--ink);font-size:14px"></span>
-    <button id="mpTopBack" type="button" class="ghost">Revenir à la vue mono</button>
-  </div>
+  <section class="panel" aria-label="Multi-plateforme" data-only="multi" hidden>
+    <span class="section-mark">Multi-plateforme (axe Z partagé)</span>
+    <h2>Plusieurs plateformes sur un seul axe Z</h2>
+    <p class="note">Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Les profils (machine, résine, procédé, application) et les parasites, réglés plus haut, sont partagés par toutes les plateformes. Chaque plateforme a son propre défaut (défauts simultanés) et sa propre taille.</p>
+    <div class="controls">
+      <div class="ctl"><label for="mpN">Nombre de plateformes <output id="mpNo"></output></label><input id="mpN" type="range" min="2" max="8" step="1" value="4"></div>
+    </div>
+    <div class="sub-panel" style="margin-top:4px"><span class="note">Défaut et taille de chaque plateforme (défauts simultanés possibles) :</span><div id="mpPlates" class="checks" style="margin-top:6px"></div></div>
+
+    <h3 id="mpOverviewH">Vue d'ensemble — toutes les plateformes</h3>
+    <div class="two">
+      <div class="sub-panel"><h3>Pic d'arrachement par couche (somme Z + par plateforme)</h3><canvas id="mpForce" aria-label="Force par couche"></canvas></div>
+      <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
+    </div>
+    <div id="mpVerdict"></div>
+    <h3>Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme</h3>
+    <p class="note">On reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés), puis on fait tourner la vraie détection dessus — et sur la force qu'aurait lue une cellule dédiée par plateforme. Le tableau compare les deux. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, la reconstruction se dégrade et le banc partagé rate des défauts ou déclenche de fausses alertes.</p>
+    <div class="two">
+      <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
+      <div class="sub-panel"><div id="mpCmp"></div></div>
+    </div>
+    <h3>Vue machine (lecture) — toutes les plateformes ensemble</h3>
+    <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
+    <div id="mpm3dstage">
+      <canvas id="mpm3dcanvas"></canvas>
+      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div></div>
+      <div class="m3d-scope"><canvas id="mpm3dscope" width="300" height="130"></canvas></div>
+      <div class="m3d-fallback" id="mpm3dfallback" hidden></div>
+    </div>
+    <div class="m3d-ctl">
+      <button id="mpmplay" class="on">▶</button>
+      <div class="seg" id="mpmspeed"></div>
+      <input id="mpmtime" type="range" min="0" max="1000" step="1" value="0" style="flex:1;min-width:140px" aria-label="Ligne de temps">
+      <span id="mpmclock" class="mono"></span>
+    </div>
+    <div class="m3d-ctl">
+      <label><span id="mpmlayerlbl">Couche</span> <output id="mpmlayero"></output></label>
+      <input id="mpmlayer" type="range" min="0" max="59" step="1" value="0" style="flex:1;min-width:160px" aria-label="Couche">
+    </div>
+
+    <h3 id="mpDetailH">Analyse détaillée par plateforme</h3>
+    <p class="note" id="mpDetailNote">Choisis une plateforme : tous les panneaux d'analyse ci-dessous (résultats, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme.</p>
+    <div class="mptabs" id="mpTabs" role="tablist" aria-label="Plateforme analysée"></div>
+  </section>
 
   <span class="section-mark">4 · Résultats de la simulation</span>
   <section class="verdicts" id="verdicts" aria-label="Résultats de détection des pannes"></section>
@@ -425,50 +478,7 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     </details>
   </section>
 
-  <section class="panel" aria-label="Multi-plateforme">
-    <span class="section-mark">Multi-plateforme (axe Z partagé)</span>
-    <h2>Plusieurs plateformes sur un seul axe Z</h2>
-    <p class="note">Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.</p>
-    <div class="controls">
-      <div class="ctl"><label for="mpN">Nombre de plateformes <output id="mpNo"></output></label><input id="mpN" type="range" min="2" max="8" step="1" value="4"></div>
-    </div>
-    <div class="sub-panel" style="margin-top:4px"><span class="note">Défaut et taille de chaque plateforme (défauts simultanés possibles) :</span><div id="mpPlates" class="checks" style="margin-top:6px"></div></div>
-    <div class="controls" style="margin-top:6px">
-      <div class="ctl"><label for="mpAnalyze">Plateforme analysée en détail</label><select id="mpAnalyze"></select></div>
-    </div>
-    <div id="mpAnalyzeBanner" class="note" style="margin-top:4px"></div>
-    <div class="two">
-      <div class="sub-panel"><h3>Pic d'arrachement par couche (somme Z + par plateforme)</h3><canvas id="mpForce" aria-label="Force par couche"></canvas></div>
-      <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
-    </div>
-    <div id="mpVerdict"></div>
-    <h3>Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme</h3>
-    <p class="note">On reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés), puis on fait tourner la vraie détection dessus — et sur la force qu'aurait lue une cellule dédiée par plateforme. Le tableau compare les deux. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, la reconstruction se dégrade et le banc partagé rate des défauts ou déclenche de fausses alertes.</p>
-    <div class="two">
-      <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
-      <div class="sub-panel"><div id="mpCmp"></div></div>
-    </div>
-    <h3>Vue machine (lecture) — toutes les plateformes ensemble</h3>
-    <p class="note">Lecture en temps réel : les plateformes descendent et remontent ensemble (un seul axe Z), les pièces se forment couche par couche, et les plateformes en défaut sont surlignées en rouge. L'oscilloscope montre la somme Z et les 4 cellules du bac.</p>
-    <div id="mpm3dstage">
-      <canvas id="mpm3dcanvas"></canvas>
-      <div class="m3d-hud"><div class="m3d-card" id="mpm3dinfo"></div></div>
-      <div class="m3d-scope"><canvas id="mpm3dscope" width="300" height="130"></canvas></div>
-      <div class="m3d-fallback" id="mpm3dfallback" hidden></div>
-    </div>
-    <div class="m3d-ctl">
-      <button id="mpmplay" class="on">▶</button>
-      <div class="seg" id="mpmspeed"></div>
-      <input id="mpmtime" type="range" min="0" max="1000" step="1" value="0" style="flex:1;min-width:140px" aria-label="Ligne de temps">
-      <span id="mpmclock" class="mono"></span>
-    </div>
-    <div class="m3d-ctl">
-      <label><span id="mpmlayerlbl">Couche</span> <output id="mpmlayero"></output></label>
-      <input id="mpmlayer" type="range" min="0" max="59" step="1" value="0" style="flex:1;min-width:160px" aria-label="Couche">
-    </div>
-  </section>
-
-  <section class="panel" aria-label="Données réelles">
+  <section class="panel" aria-label="Données réelles" data-only="mono">
     <span class="section-mark">5 · Données réelles et recalage</span>
     <h2>Charger un enregistrement du banc de mesure</h2>
     <p class="note">Fichier CSV produit par <span class="mono">logger.py</span> (colonnes t_s, fz_N, c0_N…c3_N, z_mm, uv). Le simulateur découpe les couches grâce à la position Z et au capteur UV, mesure les pics, la compression et le temps de stabilisation, puis compare au modèle des profils choisis. Pour comparer couche par couche, charge aussi le fichier de couches de la même pièce (profil « Pièce imprimée »).</p>
@@ -1177,6 +1187,12 @@ Object.assign(I18N,{
 "Plusieurs plateformes sur un seul axe Z":["Several platforms on a single Z axis","单个 Z 轴上的多个平台"],
 "Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The single-platform simulator above stays unchanged. Each platform can have its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方的单平台模拟器保持不变。每个平台可有各自的故障（可同时发生）和各自的尺寸。"],
 "Nombre de plateformes":["Number of platforms","平台数量"],
+"Une plateforme":["Single platform","单平台"],
+"Multi-plateforme":["Multi-platform","多平台"],
+"Vue d'ensemble — toutes les plateformes":["Overview — all platforms","总览 — 所有平台"],
+"Analyse détaillée par plateforme":["Detailed analysis per platform","各平台详细分析"],
+"Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Les profils (machine, résine, procédé, application) et les parasites, réglés plus haut, sont partagés par toutes les plateformes. Chaque plateforme a son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The profiles (machine, resin, process, application) and the parasites, set above, are shared by every platform. Each platform has its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方设置的配置（机型、树脂、工艺、应用）与干扰由所有平台共享。每个平台有各自的故障（可同时发生）和各自的尺寸。"],
+"Plateforme affichée : #{k}. Tous les panneaux d'analyse ci-dessous (résultats, vue machine, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Showing platform #{k}. Every analysis panel below (results, machine view, curves, settling, peel peak, compression, vat) shows THIS platform, exactly like single-platform mode. Its fault and size are set in the editor above.","显示平台 #{k}。下方所有分析面板（结果、机器视图、曲线、稳定、剥离峰值、压缩、料槽）均显示该平台，与单平台模式完全相同。其故障和尺寸在上方编辑器中设置。"],
 "Plateforme analysée en détail":["Platform analysed in detail","详细分析的平台"],
 "— vue mono (config partagée)":["— single view (shared config)","— 单视图（共享配置）"],
 "plateforme #{k}":["platform #{k}","平台 #{k}"],
@@ -1558,7 +1574,7 @@ $('copyJson').addEventListener('click',async()=>{const t=JSON.stringify(bundle()
 $('applyJson').addEventListener('click',()=>{try{applyBundle(JSON.parse($('pasteJson').value));setCopyMsg('Jeu de profils appliqué.')}catch(e){setCopyMsg('JSON illisible : vérifie le texte collé.')}});
 
 /* ---- Textes fixes de la page ---- */
-const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn']);
+const DYN=new Set(['bcRes','bcMap','plVerdict','plRes','plMap','plConv','plDir','verdicts','budget','stabstat','t6','t7','mapnote','testres','ckVerdict','ckMap','ckSens','realStat','fitTable','recMsg','fitMsg','profdesc','scendesc','copyMsg','savedSel','pm','pr','pa','pg','f-machine','f-resin','f-proc','f-app','tag-machine','tag-resin','tag-proc','tag-app','langMenu','langBtn','tabMono','tabMulti','mpOverviewH','mpDetailH','mpDetailNote','mpTabs','mpNo','mpMap','mpCmp','mpVerdict']);
 const STATIC=[];
 (function collect(){
   const walk=el=>{
@@ -1589,6 +1605,7 @@ function setLang(l,keep){
   LANG=l;try{if(!keep)localStorage.setItem('msla-lang',l)}catch(e){}
   translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();outputs();
   if($('mpN'))buildPlates(+$('mpN').value);
+  renderViewLabels();
   if(STATE)renderAll();if(FIT)renderReal();if(MSG)renderMsg();
   if(FITMSG)$('fitMsg').textContent=T("Profils mis à jour. Le tableau montre maintenant l'écart restant après recalage.");
   if(COPYMSG)$('copyMsg').textContent=T(COPYMSG.k,COPYMSG.v);
@@ -1676,40 +1693,48 @@ function renderSel(){renderC1();renderC4();renderStab()}
 // (même mouvement Z partagé -> mêmes temps), puis on superpose : la cellule Z voit la
 // somme, les 4 cellules du bac donnent le centre de gravité qui localise un défaut.
 let mpTimer=null,mpState=null,MV3D=null;
-// Plateforme analysée en détail (drill-down) : 0 = vue mono normale, k = toute la page montre la plateforme #k.
-let mpAnalyze=0,mpBaseP=null;
+// Vue courante : 'mono' = une plateforme (page d'origine), 'multi' = plateforme sélectionnée parmi N.
+// mpAnalyze : en multi, numéro (1..N) de la plateforme dont l'analyse détaillée est affichée ; 0 en mono.
+let VIEW='mono',mpAnalyze=0,mpBaseP=null;
 // Profil d'une plateforme : profil partagé + défaut/taille/graine de la plateforme #k (identique à computeMulti).
 function mpProfile(k,base){
   const P=clone(base);P.scen=mpFaults[k-1]||'normal';P.seed=(base.seed||1)*131+(k-1)*17+3;
   const sz=+(mpSizes[k-1]||1);P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
   return P;
 }
-// Remplit le sélecteur « plateforme analysée » (0 = vue mono, 1..n = plateformes).
-function fillMpAnalyze(n){
-  const sel=$('mpAnalyze');if(!sel)return;const cur=+sel.value||mpAnalyze||0;
-  let h='<option value="0">'+T('— vue mono (config partagée)')+'</option>';
-  for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme #{k}',{k})+'</option>';
-  sel.innerHTML=h;sel.value=String(cur>=0&&cur<=n?cur:0);
-}
-// Bannière + bandeau haut rappelant quelle plateforme les panneaux d'analyse concernent.
-function mpBanner(){
-  const el=$('mpAnalyzeBanner'),badge=$('mpTopBadge'),bt=$('mpTopBadgeText'),back=$('mpTopBack');
-  if(back)back.textContent=T('Revenir à la vue mono');
-  if(mpAnalyze>0){
-    if(el)el.innerHTML='🔍 '+T("Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
-    if(badge)badge.hidden=false;
-    if(bt)bt.innerHTML='🔍 '+T("Analyse en cours : plateforme #{k} (mode multi-plateforme, axe Z partagé). Tous les panneaux ci-dessous (profils, scénario, résultats, courbes, stabilisation, bac, vue machine) montrent CETTE plateforme.",{k:mpAnalyze});
-  }else{
-    if(el)el.innerHTML=T("Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.");
-    if(badge)badge.hidden=true;
+// Onglets « plateforme analysée » #1..#N ; surligne l'active, marque en rouge les plateformes en défaut.
+function renderMpTabs(n){
+  const box=$('mpTabs');if(!box)return;
+  if(mpAnalyze<1)mpAnalyze=1;if(mpAnalyze>n)mpAnalyze=n;
+  let h='';
+  for(let k=1;k<=n;k++){
+    const bad=(mpFaults[k-1]||'normal')!=='normal';
+    h+='<button type="button" role="tab" class="mptab'+(k===mpAnalyze?' on':'')+(bad?' faulty':'')+'" data-mk="'+k+'" aria-selected="'+(k===mpAnalyze)+'">'+T('plateforme #{k}',{k})+'</button>';
   }
+  box.innerHTML=h;
+  const dn=$('mpDetailNote');if(dn)dn.innerHTML=T("Plateforme affichée : #{k}. Tous les panneaux d'analyse ci-dessous (résultats, vue machine, courbes, stabilisation, pic, compression, bac) montrent CETTE plateforme, exactement comme en mode une plateforme. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
 }
-// Choisit la plateforme analysée : met à jour le sélecteur, synchronise le défaut affiché, recalcule et remonte à l'analyse.
+// Choisit la plateforme analysée (multi) : surligne l'onglet et recalcule toute l'analyse détaillée.
 function setAnalyze(k){
-  mpAnalyze=k;const sel=$('mpAnalyze');if(sel)sel.value=String(k);
-  if(k>0&&mpFaults[k-1]&&$('scen')){$('scen').value=mpFaults[k-1];outputs();}
-  mpBanner();run();
-  if(k>0){const b=$('mpTopBadge');if(b&&b.scrollIntoView)try{b.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){b.scrollIntoView();}}
+  mpAnalyze=k;const n=+($('mpN')?$('mpN').value:0)||mpFaults.length;renderMpTabs(n);run();
+}
+// Bascule entre la vue « une plateforme » et la vue « multi-plateforme ».
+function setView(v){
+  VIEW=v;
+  const mono=v==='mono';
+  $('tabMono').classList.toggle('on',mono);$('tabMono').setAttribute('aria-selected',mono);
+  $('tabMulti').classList.toggle('on',!mono);$('tabMulti').setAttribute('aria-selected',!mono);
+  document.querySelectorAll('[data-only]').forEach(el=>{el.hidden=(el.dataset.only!==v);});
+  if(mono){mpAnalyze=0;}
+  else{const n=+($('mpN')?$('mpN').value:4);if($('mpPlates')&&$('mpPlates').querySelectorAll('.mp-fault').length!==n)buildPlates(n);if(mpAnalyze<1)mpAnalyze=1;renderMpTabs(n);}
+  run();
+}
+// Libellés des onglets de vue (traduits à chaque changement de langue).
+function renderViewLabels(){
+  if($('tabMono'))$('tabMono').textContent=T('Une plateforme');
+  if($('tabMulti'))$('tabMulti').textContent=T('Multi-plateforme');
+  if($('mpOverviewH'))$('mpOverviewH').textContent=T("Vue d'ensemble — toutes les plateformes");
+  if($('mpDetailH'))$('mpDetailH').textContent=T('Analyse détaillée par plateforme');
 }
 function mpGrid(n,M){
   const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
@@ -1733,8 +1758,8 @@ function buildPlates(n){
       '</label>';
   }
   box.innerHTML=h;
-  if(mpAnalyze>n)mpAnalyze=0;
-  fillMpAnalyze(n);mpBanner();
+  if(mpAnalyze>n)mpAnalyze=n;
+  renderMpTabs(n);
 }
 // Détection réelle (voie Z) sur une force : réutilise sensors->prep->features->detect->verdict.
 function detectV(sim,P,nl){
@@ -1881,12 +1906,11 @@ $('demoRec').addEventListener('click',()=>{showMsg(()=>T("Génération de l'exem
 $('applyFit').addEventListener('click',applyFit);
 $('rsel').addEventListener('input',renderReal);
 ['scen','L','resT','resD','resOff','temp','noise','rate','median','shockRate',...NZ.map(k=>'nz-'+k)].forEach(id=>$(id).addEventListener('input',deb));
-if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);if(mpAnalyze>0)run();else mpSchedule();});
-if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;if(mpAnalyze===k+1&&$('scen')){$('scen').value=t.value;outputs();}}else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;if(mpAnalyze>0)run();else mpSchedule();});
-if($('mpAnalyze'))$('mpAnalyze').addEventListener('input',()=>setAnalyze(+$('mpAnalyze').value));
-if($('mpTopBack'))$('mpTopBack').addEventListener('click',()=>setAnalyze(0));
-// En mode drill-down, le scénario en haut pilote le défaut de la plateforme analysée (et inversement).
-$('scen').addEventListener('input',()=>{if(mpAnalyze>0){mpFaults[mpAnalyze-1]=$('scen').value;const s=document.querySelector('.mp-fault[data-k="'+(mpAnalyze-1)+'"]');if(s)s.value=$('scen').value;}});
+if($('tabMono'))$('tabMono').addEventListener('click',()=>setView('mono'));
+if($('tabMulti'))$('tabMulti').addEventListener('click',()=>setView('multi'));
+if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);run();});
+if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;}else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;renderMpTabs(mpFaults.length);run();});
+if($('mpTabs'))$('mpTabs').addEventListener('click',e=>{const b=e.target.closest('.mptab');if(b)setAnalyze(+b.dataset.mk);});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
 ['ckT','ckD','ckPos','ckV','ckZ','ckH'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderC5()}));
 ['bcState','bcResin','bcLeak'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderVat()}));
@@ -2537,7 +2561,7 @@ function initMultiView(){
   bind();MV3D={sync:()=>{try{syncMV();}catch(e){}}};requestAnimationFrame(frame);
 }
 
-translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();initM3D();initMultiView();run();
+translateStatic();renderLangUI();fillPresets();fillPlDir();renderAllFields();refreshSaved();setLegends();initM3D();initMultiView();renderViewLabels();setView('mono');
 }
 </script>
 </body>
