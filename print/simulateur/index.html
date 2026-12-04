@@ -421,24 +421,18 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
   <section class="panel" aria-label="Multi-plateforme">
     <span class="section-mark">Multi-plateforme (axe Z partagé)</span>
     <h2>Plusieurs plateformes sur un seul axe Z</h2>
-    <p class="note">Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la <b>somme</b> des forces ; les 4 cellules sous le bac donnent le <b>centre de gravité</b>, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. (Étape 1 : physique par superposition + vue de dessus. Toutes les plateformes partagent la géométrie choisie.)</p>
+    <p class="note">Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.</p>
     <div class="controls">
       <div class="ctl"><label for="mpN">Nombre de plateformes <output id="mpNo"></output></label><input id="mpN" type="range" min="2" max="8" step="1" value="4"></div>
-      <div class="ctl"><label for="mpFaultP">Plateforme en défaut</label><select id="mpFaultP"></select></div>
-      <div class="ctl"><label for="mpFault">Type de défaut</label><select id="mpFault">
-        <option value="detach">Pièce décollée</option>
-        <option value="support">Support cassé</option>
-        <option value="residue">Résidu</option>
-        <option value="fep">Film détendu</option>
-      </select></div>
     </div>
+    <div class="sub-panel" style="margin-top:4px"><span class="note">Défaut et taille de chaque plateforme (défauts simultanés possibles) :</span><div id="mpPlates" class="checks" style="margin-top:6px"></div></div>
     <div class="two">
       <div class="sub-panel"><h3>Pic d'arrachement par couche (somme Z + par plateforme)</h3><canvas id="mpForce" aria-label="Force par couche"></canvas></div>
       <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
     </div>
     <div id="mpVerdict"></div>
     <h3>Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme</h3>
-    <p class="note">Étape 2 : à l'instant où le défaut est le plus visible, on reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés) et on la compare à ce que lirait une cellule dédiée par plateforme. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, l'attribution devient ambiguë.</p>
+    <p class="note">On reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés), puis on fait tourner la vraie détection dessus — et sur la force qu'aurait lue une cellule dédiée par plateforme. Le tableau compare les deux. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, la reconstruction se dégrade et le banc partagé rate des défauts ou déclenche de fausses alertes.</p>
     <div class="two">
       <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
       <div class="sub-panel"><div id="mpCmp"></div></div>
@@ -1148,6 +1142,38 @@ Object.assign(I18N,{
 "Three.js n'a pas pu être chargé : la vue 3D est indisponible, le reste du simulateur fonctionne.":["Three.js could not be loaded: the 3D view is unavailable, the rest of the simulator works.","无法加载 Three.js：3D 视图不可用，模拟器的其余部分正常工作。"]
 });
 
+// Traductions du panneau multi-plateforme (étapes 1-3).
+Object.assign(I18N,{
+"Multi-plateforme (axe Z partagé)":["Multi-platform (shared Z axis)","多平台（共享 Z 轴）"],
+"Plusieurs plateformes sur un seul axe Z":["Several platforms on a single Z axis","单个 Z 轴上的多个平台"],
+"Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la somme des forces ; les 4 cellules sous le bac donnent le centre de gravité, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. Chaque plateforme peut avoir son propre défaut (défauts simultanés) et sa propre taille.":["A single Z motor, several platforms side by side above a shared screen/vat. The Z-arm cell sees the sum of the forces; the 4 cells under the vat give the center of gravity, which locates a faulty platform. The single-platform simulator above stays unchanged. Each platform can have its own fault (simultaneous faults) and its own size.","单个 Z 电机，多个平台并排置于共享的屏幕/料槽之上。Z 臂传感器看到力的总和；料槽下方的 4 个传感器给出重心，用于定位故障平台。上方的单平台模拟器保持不变。每个平台可有各自的故障（可同时发生）和各自的尺寸。"],
+"Nombre de plateformes":["Number of platforms","平台数量"],
+"Défaut et taille de chaque plateforme (défauts simultanés possibles) :":["Fault and size of each platform (simultaneous faults allowed):","每个平台的故障与尺寸（可同时发生故障）："],
+"Pic d'arrachement par couche (somme Z + par plateforme)":["Peel peak per layer (Z sum + per platform)","逐层剥离峰值（Z 总和 + 各平台）"],
+"Vue de dessus (plateformes + centre de gravité)":["Top view (platforms + center of gravity)","俯视图（平台 + 重心）"],
+"Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme":["Sensor comparison: Z + vat (shared) vs a cell per platform","传感器对比：Z + 料槽（共享）对比每平台一个传感器"],
+"On reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés), puis on fait tourner la vraie détection dessus — et sur la force qu'aurait lue une cellule dédiée par plateforme. Le tableau compare les deux. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, la reconstruction se dégrade et le banc partagé rate des défauts ou déclenche de fausses alertes.":["Each platform's force is reconstructed from the 4 vat cells (least squares), then the real detection is run on it — and on the force a dedicated per-platform cell would read. The table compares the two. The 4 cells separate well only up to ~4 platforms; beyond that, reconstruction degrades and the shared bench misses faults or raises false alarms.","从 4 个料槽传感器重建每个平台的力（最小二乘），再对其运行真实检测——以及对每平台专用传感器所读取的力运行检测。表格对比两者。4 个传感器仅能很好分离约 4 个平台；超过后，重建变差，共享台架会漏检或误报。"],
+"aucun":["none","无"],
+"décollé":["detached","脱落"],
+"support":["support","支撑"],
+"résidu":["residue","残渣"],
+"film":["loose film","离型膜松弛"],
+"sain":["healthy","正常"],
+"Pic d'arrachement (N)":["Peel peak (N)","剥离峰值 (N)"],
+"couche":["layer","层"],
+"défaut":["fault","故障"],
+"Rectangles rouges : plateformes en défaut (taille = surface relative). Croix grise : barycentre pondéré par la taille. Croix turquoise : centre de gravité mesuré, décalé de {d} mm par le(s) défaut(s).":["Red rectangles: faulty platforms (size = relative area). Grey cross: size-weighted centroid. Teal cross: measured center of gravity, shifted by {d} mm by the fault(s).","红色矩形：故障平台（大小 = 相对面积）。灰色十字：按尺寸加权的质心。青色十字：测得的重心，因故障偏移 {d} mm。"],
+"Aucun défaut : le centre de gravité reste au barycentre pondéré par la taille.":["No fault: the center of gravity stays at the size-weighted centroid.","无故障：重心保持在按尺寸加权的质心处。"],
+"Cellule Z (partagée)":["Z cell (shared)","Z 传感器（共享）"],
+"somme des {n} forces : {nb} anomalie(s) dans le total, sans savoir laquelle.":["sum of the {n} forces: {nb} anomaly(ies) in the total, without knowing which one.","{n} 个力的总和：总量中有 {nb} 处异常，但不知是哪一个。"],
+"Erreur de reconstruction Z+bac par plateforme (seuil ~30 %)":["Z+vat reconstruction error per platform (threshold ~30%)","各平台 Z+料槽重建误差（阈值约 30%）"],
+"taille":["size","尺寸"],
+"défaut réel":["actual fault","实际故障"],
+"cellule / plateforme":["per-platform cell","每平台传感器"],
+"Z + bac":["Z + vat","Z + 料槽"],
+"Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.":["Per-platform cell: {g}/{t} faults detected, 0 false alarm. Z + vat: {s}/{t} detected, {fa} false alarm(s); average reconstruction error {e}%.","每平台传感器：检出 {g}/{t} 处故障，0 误报。Z + 料槽：检出 {s}/{t} 处，{fa} 处误报；平均重建误差 {e}%。"]
+});
+
 /* ================= Interface ================= */
 if(typeof document!=='undefined'){
 const $=id=>document.getElementById(id);
@@ -1609,11 +1635,28 @@ function mpGrid(n,M){
   for(let k=0;k<n;k++){const c=k%cols,r=(k/cols|0);pos.push({x:mx+cw*(c+0.5),y:my+ch*(rows-1-r+0.5)});}
   return {pos,cols,rows,cw,ch};
 }
-function fillMpFault(n){
-  const sel=$('mpFaultP');if(!sel)return;const cur=sel.value||'1';
-  let h='<option value="0">'+T('aucune')+'</option>';
-  for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme {k}',{k})+'</option>';
-  sel.innerHTML=h;sel.value=(+cur>=0&&+cur<=n)?cur:'1';
+let mpFaults=[],mpSizes=[];
+const MP_FAULTS=[['normal','aucun'],['detach','décollé'],['support','support'],['residue','résidu'],['fep','film']];
+const MP_SIZES=[['0.6','0,6×'],['0.8','0,8×'],['1','1×'],['1.25','1,25×'],['1.5','1,5×']];
+// Éditeur par plateforme (défaut + taille), régénéré quand N change.
+function buildPlates(n){
+  const box=$('mpPlates');if(!box)return;mpFaults.length=n;mpSizes.length=n;
+  let h='';
+  for(let k=0;k<n;k++){
+    const fv=mpFaults[k]||'normal',sv=mpSizes[k]||'1';mpFaults[k]=fv;mpSizes[k]=sv;
+    h+='<label style="flex-direction:row;align-items:center;gap:6px">'+
+      '<b style="width:22px;color:var(--ink)">#'+(k+1)+'</b>'+
+      '<select class="mp-fault" data-k="'+k+'">'+MP_FAULTS.map(([v,l])=>'<option value="'+v+'"'+(v===fv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
+      '<select class="mp-size" data-k="'+k+'">'+MP_SIZES.map(([v,l])=>'<option value="'+v+'"'+(v===sv?' selected':'')+'>'+T(l)+'</option>').join('')+'</select>'+
+      '</label>';
+  }
+  box.innerHTML=h;
+}
+// Détection réelle (voie Z) sur une force : réutilise sensors->prep->features->detect->verdict.
+function detectV(sim,P,nl){
+  const se=sensors(sim,P);prep(se.zc,P.median,false);
+  const flags=detect(features(se.zc,nl),P.geom.areas,'z',P.noise*resFactor(P),P.app,P.machine.fstall);
+  return verdict(flags,P);
 }
 // Résolution d'un système linéaire n×n (élimination de Gauss-Jordan), pour l'attribution.
 function solveLin(A,b){
@@ -1629,106 +1672,111 @@ function solveLin(A,b){
 function mpSchedule(){clearTimeout(mpTimer);mpTimer=setTimeout(computeMulti,120);}
 function computeMulti(){
   if(!STATE||!STATE.p||!$('mpN'))return;
-  const n=+$('mpN').value;const o=$('mpNo');if(o)o.textContent=n;
-  fillMpFault(n);
-  const fp=+($('mpFaultP').value||0),ft=$('mpFault').value;
-  const M=STATE.p.machine,nl=STATE.p.geom.areas.length,{pos}=mpGrid(n,M),peak=[],Fk=[];
-  const sd=k=>(STATE.p.seed||1)*131+k*17+3;
+  const n=+$('mpN').value,o=$('mpNo');if(o)o.textContent=n;
+  const box=$('mpPlates');if(box&&box.querySelectorAll('.mp-fault').length!==n)buildPlates(n);
+  const base=STATE.p,M=base.machine,nl=base.geom.areas.length,{pos}=mpGrid(n,M);
+  const sizes=[],sims=[],Fk=[],peak=[],faults=[],golds=[];
   for(let k=0;k<n;k++){
-    const P=clone(STATE.p);P.scen=(fp===k+1)?ft:'normal';P.seed=sd(k);
-    const sim=simulate(P),pk=new Array(nl).fill(0);
-    for(let i=0;i<sim.F.length;i++){const ly=sim.LY[i];if(ly>=0&&ly<nl&&sim.PH[i]===1&&sim.F[i]>pk[ly])pk[ly]=sim.F[i];}
-    peak.push(pk);Fk.push(sim.F);
+    const sz=+(mpSizes[k]||1),scen=mpFaults[k]||'normal';
+    const P=clone(base);P.scen=scen;P.seed=(base.seed||1)*131+k*17+3;
+    P.geom.areas=P.geom.areas.map(a=>a*sz);if(P.geom.suction)P.geom.suction=P.geom.suction.map(a=>a*sz);
+    const sim=simulate(P);sizes.push(sz);sims.push(sim);Fk.push(sim.F);faults.push(scen);
+    const pk=new Array(nl).fill(0);for(let i=0;i<sim.F.length;i++){const ly=sim.LY[i];if(ly>=0&&ly<nl&&sim.PH[i]===1&&sim.F[i]>pk[ly])pk[ly]=sim.F[i];}
+    peak.push(pk);
+    golds.push(detectV(sim,P,nl));                 // cellule par plateforme : détection réelle sur la vraie force
   }
-  // Centre de gravité calculé à l'instant où le défaut est le plus visible (max écart au normal),
-  // pondéré par |force| -> robuste pour tous les types de défaut (le résidu agit hors du pic).
-  const bx=pos.reduce((a,p)=>a+p.x,0)/n,by=pos.reduce((a,p)=>a+p.y,0)/n;
-  let cx=bx,cy=by,shift=0,attrib=null;
-  if(fp>0&&ft!=='normal'){
-    const Pb=clone(STATE.p);Pb.scen='normal';Pb.seed=sd(fp-1);
-    const base=simulate(Pb).F,Ff=Fk[fp-1];
-    let ii=0,dm=-1;for(let i=0;i<Ff.length;i++){const dv=Math.abs(Ff[i]-base[i]);if(dv>dm){dm=dv;ii=i;}}
-    let S=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=Math.abs(Fk[k][ii]);S+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
-    if(S>1e-3){cx=sx/S;cy=sy/S;shift=Math.hypot(cx-bx,cy-by);}
-    // Étape 2 : attribution par moindres carrés à partir des 4 cellules du bac (instant i*).
-    const nz=STATE.p.noise||1,rnd=s=>{const x=Math.sin(s*12.9898+ii*0.0137)*43758.5453;return (x-Math.floor(x))-0.5;};
-    const Ftrue=pos.map((p,k)=>Fk[k][ii]);
-    const Wc=pos.map(p=>{const uu=p.x/M.vatW,vv=p.y/M.vatH;return [(1-uu)*(1-vv),uu*(1-vv),uu*vv,(1-uu)*vv];});
-    const m=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Ftrue[k]*Wc[k][c];m[c]=s+rnd(c+3)*0.35*nz;}
-    const tot=Ftrue.reduce((a,b)=>a+b,0),Fp=new Array(n).fill(tot/n);
-    const WtW=[];let trc=0;for(let j=0;j<n;j++){WtW.push([]);for(let k=0;k<n;k++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*Wc[k][c];WtW[j].push(s);if(j===k)trc+=s;}}
-    const lam=0.03*(trc/n)+1e-4;
-    const A=WtW.map((row,j)=>row.map((v,k)=>v+(j===k?lam:0)));
-    const Wtm=[];for(let j=0;j<n;j++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*m[c];Wtm.push(s+lam*Fp[j]);}
-    const Fhat=solveLin(A,Wtm);
-    const gold=Ftrue.map((f,k)=>f+rnd(k+100)*0.05*nz);
-    let aj=0,ad=-1;for(let k=0;k<n;k++){const d=Math.abs(Fhat[k]-Fp[k]);if(d>ad){ad=d;aj=k;}}
-    let e=0;for(let k=0;k<n;k++)e+=(Fhat[k]-Ftrue[k])*(Fhat[k]-Ftrue[k]);e=Math.sqrt(e/n)/(Math.abs(tot)/n||1);
-    attrib={Ftrue,gold,Fhat,aj,err:e,ok:aj===fp-1};
+  // Reconstruction partagée (Z + 4 cellules du bac) par moindres carrés régularisés, par échantillon.
+  const Wc=pos.map(p=>{const u=p.x/M.vatW,v=p.y/M.vatH;return [(1-u)*(1-v),u*(1-v),u*v,(1-u)*v];});
+  const WtW=[];let trc=0;for(let j=0;j<n;j++){WtW.push([]);for(let k=0;k<n;k++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*Wc[k][c];WtW[j].push(s);if(j===k)trc+=s;}}
+  const lam=0.03*(trc/n)+1e-4,A=WtW.map((row,j)=>row.map((v,k)=>v+(j===k?lam:0)));
+  const Pinv=Array.from({length:n},()=>[0,0,0,0]);
+  for(let c=0;c<4;c++){const col=Wc.map(w=>w[c]),x=solveLin(A.map(r=>r.slice()),col);for(let k=0;k<n;k++)Pinv[k][c]=x[k];}
+  const szSum=sizes.reduce((a,b)=>a+b,0),Ns=Fk[0].length,nz=base.noise||1;
+  const hs=(i,c)=>Math.sin(i*0.021+c*2.3)*0.5+Math.sin(i*0.007+c*1.1)*0.3;
+  const Fhat=Array.from({length:n},()=>new Float64Array(Ns)),errNum=new Array(n).fill(0);let errDen=0;
+  for(let i=0;i<Ns;i++){
+    let tot=0;for(let k=0;k<n;k++)tot+=Fk[k][i];
+    const corners=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fk[k][i]*Wc[k][c];corners[c]=s+hs(i,c)*0.35*nz;}
+    const Fp=sizes.map(sz=>tot*sz/szSum),WFp=[0,0,0,0];
+    for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Fp[k]*Wc[k][c];WFp[c]=s;}
+    const r=corners.map((cc,c)=>cc-WFp[c]);
+    for(let k=0;k<n;k++){let add=0;for(let c=0;c<4;c++)add+=Pinv[k][c]*r[c];Fhat[k][i]=Fp[k]+add;errNum[k]+=(Fhat[k][i]-Fk[k][i])*(Fhat[k][i]-Fk[k][i]);}
+    errDen+=(tot/n)*(tot/n);
   }
-  mpState={n,fp,ft,pos,nl,peak,M,L:STATE.p.L,cx,cy,bx,by,shift,attrib};drawMulti();
+  const errRms=errNum.map(e=>Math.sqrt(e/Ns)/(Math.sqrt(errDen/Ns)||1));
+  const shareds=[];                                // détection réelle sur la force reconstruite
+  for(let k=0;k<n;k++){
+    const simH=Object.assign({},sims[k],{F:Fhat[k]});
+    const P=clone(base);P.scen=faults[k];P.seed=(base.seed||1)*131+k*17+3;P.geom.areas=P.geom.areas.map(a=>a*sizes[k]);
+    shareds.push(detectV(simH,P,nl));
+  }
+  // Centre de gravité : barycentre pondéré par la taille vs CdG mesuré à la couche du défaut.
+  let lt=0,tmax=-1;const sump=new Array(nl).fill(0),anyFault=faults.some(f=>f&&f!=='normal');
+  for(let l=0;l<nl;l++){let s=0;for(let k=0;k<n;k++)s+=peak[k][l];sump[l]=s;if(s>tmax){tmax=s;lt=l;}}
+  const lref=(anyFault&&base.L>=0&&base.L<nl)?base.L:lt;
+  const bx=pos.reduce((a,p,k)=>a+sizes[k]*p.x,0)/szSum,by=pos.reduce((a,p,k)=>a+sizes[k]*p.y,0)/szSum;
+  let cx=bx,cy=by,cs=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=peak[k][lref];cs+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
+  if(cs>1e-3){cx=sx/cs;cy=sy/cs;}
+  const shift=Math.hypot(cx-bx,cy-by);
+  mpState={n,pos,nl,peak,sump,M,L:base.L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift};drawMulti();
 }
 function drawMulti(){
   const s=mpState;if(!s||!$('mpForce'))return;
-  const {n,fp,pos,nl,peak,M,L,cx,cy,bx,by,shift}=s,faulty=fp>0?fp-1:-1;
-  const sum=new Array(nl).fill(0);for(let l=0;l<nl;l++)for(let k=0;k<n;k++)sum[l]+=peak[k][l];
-  const xs=Array.from({length:nl},(_,l)=>l+1);let ymax=1;for(const v of sum)if(v>ymax)ymax=v;ymax*=1.08;
+  const {n,pos,nl,peak,sump,M,L,sizes,faults,golds,shareds,errRms,bx,by,cx,cy,shift}=s;
+  const isF=k=>faults[k]&&faults[k]!=='normal',anyF=faults.some(f=>f&&f!=='normal');
+  const xs=Array.from({length:nl},(_,l)=>l+1);let ymax=1;for(const v of sump)if(v>ymax)ymax=v;ymax*=1.08;
   const series=[];
-  for(let k=0;k<n;k++)series.push({x:xs,y:peak[k],c:k===faulty?'--bad':'--muted',w:k===faulty?2:1,a:k===faulty?1:0.45});
-  series.push({x:xs,y:sum,c:'--s-z',w:2.2});
-  const Lf=(faulty>=0&&L>=0&&L<nl)?L:-1;
+  for(let k=0;k<n;k++)series.push({x:xs,y:peak[k],c:isF(k)?'--bad':'--muted',w:isF(k)?1.8:1,a:isF(k)?0.9:0.4});
+  series.push({x:xs,y:sump,c:'--s-z',w:2.2});
+  const Lf=(anyF&&L>=0&&L<nl)?L:-1;
   plot($('mpForce'),{h:240,xmin:1,xmax:nl,ymin:0,ymax,ylabel:T("Pic d'arrachement (N)"),xlabel:T('couche'),
     series,vlines:Lf>=0?[{x:Lf+1,c:'--bad',label:T('défaut')}]:[]});
+  // vue de dessus (plateformes dimensionnées par leur taille) + centre de gravité
   const cv=$('mpTop'),{ctx,w,h}=setup(cv,240);ctx.clearRect(0,0,w,h);
   const sc=Math.min((w-40)/M.vatW,(h-34)/M.vatH),ox=(w-M.vatW*sc)/2,oy=16,P=(x,y)=>[ox+x*sc,oy+(M.vatH-y)*sc];
   ctx.strokeStyle=css('--line');ctx.lineWidth=2;ctx.strokeRect(ox,oy,M.vatW*sc,M.vatH*sc);
-  const {cw,ch}=mpGrid(n,M),rw=cw*0.66,rh=ch*0.66;
-  ctx.font=FONT();ctx.textAlign='center';ctx.textBaseline='middle';
+  const {cw,ch}=mpGrid(n,M);ctx.font=FONT();ctx.textAlign='center';ctx.textBaseline='middle';
   for(let k=0;k<n;k++){
-    const px=ox+(pos[k].x-rw/2)*sc,py=oy+(M.vatH-(pos[k].y+rh/2))*sc,isF=k===faulty;
-    ctx.fillStyle=css(isF?'--bad':'--band');ctx.globalAlpha=isF?0.5:0.7;ctx.fillRect(px,py,rw*sc,rh*sc);ctx.globalAlpha=1;
-    ctx.strokeStyle=css(isF?'--bad':'--accent');ctx.lineWidth=isF?2:1;ctx.strokeRect(px,py,rw*sc,rh*sc);
+    const rw=cw*0.6*Math.sqrt(sizes[k]),rh=ch*0.6*Math.sqrt(sizes[k]);
+    const px=ox+(pos[k].x-rw/2)*sc,py=oy+(M.vatH-(pos[k].y+rh/2))*sc,f=isF(k);
+    ctx.fillStyle=css(f?'--bad':'--band');ctx.globalAlpha=f?0.5:0.7;ctx.fillRect(px,py,rw*sc,rh*sc);ctx.globalAlpha=1;
+    ctx.strokeStyle=css(f?'--bad':'--accent');ctx.lineWidth=f?2:1;ctx.strokeRect(px,py,rw*sc,rh*sc);
     ctx.fillStyle=css('--ink');const[tx,ty]=P(pos[k].x,pos[k].y);ctx.fillText('#'+(k+1),tx,ty);
   }
   const cross=(x,y,col,r)=>{const[a,b]=P(x,y);ctx.strokeStyle=css(col);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a-r,b);ctx.lineTo(a+r,b);ctx.moveTo(a,b-r);ctx.lineTo(a,b+r);ctx.stroke();};
-  if(faulty>=0){const[a,b]=P(bx,by),[c,d]=P(cx,cy);ctx.strokeStyle=css('--s-vat');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  if(anyF){const[a,b]=P(bx,by),[c,d]=P(cx,cy);ctx.strokeStyle=css('--s-vat');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
   cross(bx,by,'--muted',6);cross(cx,cy,'--s-vat',7);
   const mm=$('mpMap');
-  if(mm)mm.textContent=faulty>=0
-    ? T("Croix grise : barycentre géométrique (référence). Croix turquoise : centre de gravité à l'instant où le défaut est le plus visible. Un défaut sur la plateforme #{k} décale le centre de gravité de {d} mm (plus le décalage est grand, plus la localisation par les 4 cellules est facile).",{d:fmt(shift,1),k:faulty+1})
-    : T('Aucun défaut : le centre de gravité reste au barycentre.');
-  const vd=$('mpVerdict');
-  if(vd)vd.innerHTML='<div class="chips" style="margin-top:10px">'+
-    '<div><b style="color:var(--s-z)">'+T('Cellule Z (partagée)')+'</b> — '+T("somme des {n} forces : voit qu'une anomalie existe, pas laquelle.",{n})+'</div>'+
-    '<div><b style="color:var(--s-vat)">'+T('4 cellules du bac')+'</b> — '+(faulty>=0?T('le défaut de la plateforme #{k} décale le centre de gravité de {d} mm.',{d:fmt(shift,1),k:faulty+1}):T('centre de gravité centré (pas de défaut).'))+'</div>'+
-    '</div>';
-  // --- Étape 2 : graphe comparatif (vrai / cellule plateforme / Z+bac estimé) + verdict ---
-  const cc=$('mpCompare'),at=s.attrib;
+  if(mm)mm.textContent=anyF
+    ? T('Rectangles rouges : plateformes en défaut (taille = surface relative). Croix grise : barycentre pondéré par la taille. Croix turquoise : centre de gravité mesuré, décalé de {d} mm par le(s) défaut(s).',{d:fmt(shift,1)})
+    : T('Aucun défaut : le centre de gravité reste au barycentre pondéré par la taille.');
+  const vd=$('mpVerdict'),nbF=faults.filter(f=>f&&f!=='normal').length;
+  if(vd)vd.innerHTML='<div class="chips" style="margin-top:10px"><div><b style="color:var(--s-z)">'+T('Cellule Z (partagée)')+'</b> — '+T('somme des {n} forces : {nb} anomalie(s) dans le total, sans savoir laquelle.',{n,nb:nbF})+'</div></div>';
+  // --- étape 3 : graphe d'erreur de reconstruction + tableau de comparaison par plateforme ---
+  const okG=k=>isF(k)?(golds[k].first!==null):(golds[k].fa===0);
+  const okS=k=>isF(k)?(shareds[k].first!==null):(shareds[k].fa===0);
+  const lab={normal:'sain',detach:'décollé',support:'support',residue:'résidu',fep:'film'};
+  const cc=$('mpCompare');
   if(cc&&cc.getContext){
-    const {ctx:g,w:W2,h:H2}=setup(cc,230);g.clearRect(0,0,W2,H2);g.font=FONT();
-    if(!at){g.fillStyle=css('--muted');g.textAlign='center';g.textBaseline='middle';g.fillText(T('Choisis un défaut pour comparer les capteurs.'),W2/2,H2/2);}
-    else{
-      const {Ftrue,gold,Fhat,aj}=at,mx=Math.max(1,...Ftrue.map(Math.abs),...Fhat.map(Math.abs),...gold.map(Math.abs))*1.12;
-      const mL=40,mR=10,mT=18,mB=24,pw=W2-mL-mR,ph=H2-mT-mB,bw=pw/n,Y=v=>mT+ph*(1-Math.abs(v)/mx);
-      g.strokeStyle=css('--grid');g.lineWidth=1;g.beginPath();g.moveTo(mL,mT+ph);g.lineTo(W2-mR,mT+ph);g.stroke();
-      for(let k=0;k<n;k++){
-        const x0=mL+bw*k,gp=bw*0.1,half=(bw-3*gp)/2;
-        g.globalAlpha=0.85;g.fillStyle=css('--s-vat');g.fillRect(x0+gp,Y(gold[k]),half,(mT+ph)-Y(gold[k]));
-        g.fillStyle=css(k===aj?'--accent':'--s-z');g.fillRect(x0+2*gp+half,Y(Fhat[k]),half,(mT+ph)-Y(Fhat[k]));
-        g.globalAlpha=1;g.strokeStyle=css(k===(fp-1)?'--bad':'--ink');g.lineWidth=1.6;g.beginPath();g.moveTo(x0+gp,Y(Ftrue[k]));g.lineTo(x0+bw-gp,Y(Ftrue[k]));g.stroke();
-        g.fillStyle=css(k===(fp-1)?'--bad':'--muted');g.textAlign='center';g.textBaseline='top';g.fillText('#'+(k+1),x0+bw/2,mT+ph+4);
-      }
-      g.textAlign='left';g.textBaseline='top';g.fillStyle=css('--s-vat');g.fillText(T('■ cellule plateforme'),mL,2);g.fillStyle=css('--s-z');g.fillText(T('■ Z+bac estimé'),mL+140,2);g.fillStyle=css('--ink');g.fillText(T('— vraie force'),mL+270,2);
-    }
+    const {ctx:g,w:W2,h:H2}=setup(cc,210);g.clearRect(0,0,W2,H2);g.font=FONT();
+    const mx=Math.max(0.35,...errRms)*1.15,mL=40,mR=10,mT=24,mB=22,pw=W2-mL-mR,ph=H2-mT-mB,bw=pw/n,Y=v=>mT+ph*(1-Math.min(v,mx)/mx);
+    g.strokeStyle=css('--grid');g.lineWidth=1;g.beginPath();g.moveTo(mL,mT+ph);g.lineTo(W2-mR,mT+ph);g.stroke();
+    g.strokeStyle=css('--warn');g.setLineDash([4,3]);g.beginPath();g.moveTo(mL,Y(0.3));g.lineTo(W2-mR,Y(0.3));g.stroke();g.setLineDash([]);
+    for(let k=0;k<n;k++){const x0=mL+bw*k,gp=bw*0.18,e=errRms[k];
+      g.fillStyle=css(e>0.3?'--bad':'--ok');g.globalAlpha=0.85;g.fillRect(x0+gp,Y(e),bw-2*gp,(mT+ph)-Y(e));g.globalAlpha=1;
+      g.fillStyle=css(isF(k)?'--bad':'--muted');g.textAlign='center';g.textBaseline='top';g.fillText('#'+(k+1),x0+bw/2,mT+ph+4);}
+    g.textAlign='left';g.textBaseline='top';g.fillStyle=css('--ink');g.fillText(T('Erreur de reconstruction Z+bac par plateforme (seuil ~30 %)'),mL,4);
   }
   const cmp=$('mpCmp');
   if(cmp){
-    if(!at)cmp.innerHTML='<p class="note" style="margin-top:10px">'+T('Aucun défaut sélectionné : rien à attribuer.')+'</p>';
-    else{const sep=n<=4;cmp.innerHTML='<div class="chips" style="margin-top:10px">'+
-      '<div><b style="color:var(--s-vat)">'+T('Cellule par plateforme (étalon)')+'</b> — '+T('défaut lu directement sur la plateforme #{k}.',{k:fp})+'</div>'+
-      '<div><b style="color:var(--s-z)">'+T('Z + 4 cellules (attribution)')+'</b> — '+T('défaut attribué à la plateforme #{j} ({r}) ; erreur de reconstruction {e} %.',{j:at.aj+1,r:at.ok?'✓ correct':'✗ erreur',e:fmt(at.err*100,0)})+'</div>'+
-      '<div style="color:var('+(sep?'--ok':'--warn')+')">'+(sep?T('N ≤ 4 : les 4 cellules du bac suffisent à séparer les plateformes.'):T('N ≥ 5 : les 4 cellules ne suffisent plus → cellules par plateforme nécessaires.'))+'</div>'+
-      '</div>';}
+    let detG=0,detS=0,nF=0,faS=0;for(let k=0;k<n;k++){if(isF(k)){nF++;if(golds[k].first!==null)detG++;if(shareds[k].first!==null)detS++;}else if(shareds[k].fa>0)faS++;}
+    const mark=b=>b?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">✗</span>';
+    const cell='style="padding:3px 8px;border-bottom:1px solid var(--line);text-align:left"';
+    let rows='';
+    for(let k=0;k<n;k++)rows+='<tr'+(isF(k)?' style="background:var(--band)"':'')+'><td '+cell+'><b>#'+(k+1)+'</b></td><td '+cell+'>'+fmt(sizes[k],2)+'×</td><td '+cell+'>'+T(lab[faults[k]]||faults[k])+'</td><td '+cell+'>'+mark(okG(k))+'</td><td '+cell+'>'+mark(okS(k))+'</td></tr>';
+    cmp.innerHTML='<div class="tablewrap" style="margin-top:10px"><table style="font-size:13px;width:100%;border-collapse:collapse">'+
+      '<tr style="color:var(--muted)"><th '+cell+'>#</th><th '+cell+'>'+T('taille')+'</th><th '+cell+'>'+T('défaut réel')+'</th><th '+cell+' >'+T('cellule / plateforme')+'</th><th '+cell+'>'+T('Z + bac')+'</th></tr>'+rows+'</table></div>'+
+      '<p class="note" style="margin-top:8px">'+T('Cellule par plateforme : {g}/{t} défauts détectés, 0 fausse alerte. Z + bac : {s}/{t} détectés, {fa} fausse(s) alerte(s) ; erreur de reconstruction moyenne {e} %.',{g:detG,s:detS,t:nF,fa:faS,e:fmt(errRms.reduce((a,b)=>a+b,0)/n*100,0)})+'</p>';
   }
 }
 function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
@@ -1744,7 +1792,8 @@ $('demoRec').addEventListener('click',()=>{showMsg(()=>T("Génération de l'exem
 $('applyFit').addEventListener('click',applyFit);
 $('rsel').addEventListener('input',renderReal);
 ['scen','L','resT','resD','resOff','temp','noise','rate','median','shockRate',...NZ.map(k=>'nz-'+k)].forEach(id=>$(id).addEventListener('input',deb));
-['mpN','mpFaultP','mpFault'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',mpSchedule)});
+if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);mpSchedule();});
+if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault'))mpFaults[k]=t.value;else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;mpSchedule();});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
 ['ckT','ckD','ckPos','ckV','ckZ','ckH'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderC5()}));
 ['bcState','bcResin','bcLeak'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderVat()}));
