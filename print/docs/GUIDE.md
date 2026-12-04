@@ -199,6 +199,38 @@ parallèle), car ils changent ce que la cellule Z mesure :
 Ce modèle sert à comprendre la **sensibilité** de chaque voie et à régler `nm`. Il n'affecte que
 la génération des signaux ; la logique de détection est inchangée.
 
+#### 4.10 Modèle d'écoulement visqueux (film / squeeze-film)
+La résine est visqueuse : la déplacer coûte une force. La viscosité est un paramètre à part entière,
+`visc25` (mPa·s), **dépendant de la température** : `viscOf(R,T)` donne
+`vT = visc25·exp(−tempCoef·(T−25))`, puis le facteur `viscF = (vT/400)^0.35` et `vr400 = vT/400`.
+
+**Force d'écrasement à la descente (film visqueux).** Quand le plateau descend, il chasse la résine
+de l'entrefer ; la résistance suit une loi de lubrification (squeeze-film) :
+
+```
+fsq = − kq · viscF · A · (v/3) / (gap + 0.15)²        (kq = 0.011)
+```
+
+proportionnelle à la viscosité, à la surface `A` et à la vitesse de descente `v`, et en **1/gap²**
+(elle monte fortement quand le plateau approche du fond). Elle est présente partout où le plateau
+descend : chaque couche en impression, le **contrôle du bac** avant impression (`residueCheck`), le
+test de **planéité**, et le **plongeon d'initialisation** (`appForce`, vue 3D). Les **temps de
+stabilisation** après la descente et après l'arrachement (`tauD`, `tauF`) suivent aussi
+`viscF · squeezeTau` (« lenteur d'écoulement ») : plus c'est visqueux, plus la force met du temps à
+redevenir stable.
+
+**Viscosité et détection de résidu.** Un film visqueux et un résidu poussent tous deux vers le haut
+pendant la descente ; ils pourraient donc se confondre. Le modèle les sépare :
+- le contrôle du bac garde la force visqueuse pure comme **référence** (`ref = fsq`) et compare la
+  mesure à une **courbe de bac propre** : la composante visqueuse étant dans les deux, elle
+  **s'annule** → seul l'écart dû au résidu ressort ;
+- un résidu est un contact **localisé** `kc·(épaisseur − gap)`, absent de la référence propre ;
+- en impression, le résidu est vu via l'**appui résiduel en fin d'exposition, résine immobile**
+  (feature `stat`), mesuré **après** décroissance du transitoire visqueux (`tauD`).
+
+Ainsi la viscosité est bien prise en compte à la descente et à l'initialisation, sans créer de faux
+positif de résidu.
+
 ---
 
 ### 5. Référence de l'API — bibliothèque C++ (`namespace msla`)
@@ -582,6 +614,37 @@ parallel), because they change what the Z cell measures:
 This model serves to understand the **sensitivity** of each channel and to tune `nm`. It only affects
 signal generation; the detection logic is unchanged.
 
+#### 4.10 Viscous flow model (squeeze-film)
+The resin is viscous: moving it costs a force. Viscosity is a first-class parameter, `visc25`
+(mPa·s), **temperature-dependent**: `viscOf(R,T)` gives `vT = visc25·exp(−tempCoef·(T−25))`, then the
+factor `viscF = (vT/400)^0.35` and `vr400 = vT/400`.
+
+**Squeeze force during descent (viscous film).** As the platform descends, it pushes resin out of the
+gap; the resistance follows a lubrication (squeeze-film) law:
+
+```
+fsq = − kq · viscF · A · (v/3) / (gap + 0.15)²        (kq = 0.011)
+```
+
+proportional to viscosity, to the area `A` and to the descent speed `v`, and in **1/gap²** (it rises
+sharply as the platform nears the bottom). It is present wherever the platform descends: every layer
+during a print, the **vat control** before a print (`residueCheck`), the **planarity** test, and the
+**initialization plunge** (`appForce`, 3D view). The **settle times** after the descent and after the
+peel (`tauD`, `tauF`) also follow `viscF · squeezeTau` ("flow slowness"): the more viscous, the longer
+the force takes to become stable again.
+
+**Viscosity and residue detection.** A viscous film and a residue both push up during the descent, so
+they could be confused. The model separates them:
+- the vat control keeps the pure viscous force as a **reference** (`ref = fsq`) and compares the
+  measurement to a **clean-vat curve**: the viscous component is in both, so it **cancels** → only the
+  residue deviation remains;
+- a residue is a **localized** contact `kc·(thickness − gap)`, absent from the clean reference;
+- during a print, the residue is seen via the **end-of-exposure residual push, resin still** (feature
+  `stat`), measured **after** the viscous transient has decayed (`tauD`).
+
+So viscosity is properly accounted for during the descent and at initialization, without creating a
+residue false positive.
+
 ---
 
 ### 5. API reference — C++ library (`namespace msla`)
@@ -916,6 +979,31 @@ vitesse Z + UV + L ──►  étiquette de phase (0,1,2,3,4) + index de couche 
 - **并联**：力按刚度比例在刚性结构与传感器之间分配 → Z 幅值衰减（`aZ = 2·kRef/(kRef+kZ)`）；轴越刚，Z 信号越弱，相对噪声越大。料槽通道（专用秤）保持准确。
 
 该模型用于理解各通道的**灵敏度**并调整 `nm`。它只影响信号的生成；检测逻辑保持不变。
+
+#### 4.10 粘性流动模型（挤压膜 / squeeze-film）
+树脂是粘性的：移动它需要力。粘度是一个独立参数 `visc25`（mPa·s），并**随温度变化**：
+`viscOf(R,T)` 给出 `vT = visc25·exp(−tempCoef·(T−25))`，再得到系数 `viscF = (vT/400)^0.35`
+和 `vr400 = vT/400`。
+
+**下降时的挤压力（粘性膜）。** 当平台下降时，它把树脂挤出间隙；阻力遵循润滑（挤压膜）规律：
+
+```
+fsq = − kq · viscF · A · (v/3) / (gap + 0.15)²        (kq = 0.011)
+```
+
+与粘度、面积 `A` 和下降速度 `v` 成正比，并与 **1/gap²** 成正比（平台接近底部时急剧上升）。
+凡是平台下降之处都存在：打印中的每一层、打印前的**料槽检查**（`residueCheck`）、**平面度**测试，
+以及**初始化下探**（`appForce`，3D 视图）。下降之后与剥离之后的**稳定时间**（`tauD`、`tauF`）
+同样随 `viscF · squeezeTau`（“流动迟缓度”）变化：越粘，力恢复稳定所需时间越长。
+
+**粘度与残渣检测。** 粘性膜与残渣在下降时都向上推，因此可能混淆。模型将二者区分开：
+- 料槽检查把纯粘性力作为**参考**保留（`ref = fsq`），并把测量值与**干净料槽曲线**比较：
+  粘性分量在两者中都存在，因而**相互抵消** → 只剩下残渣造成的偏差；
+- 残渣是一个**局部**接触 `kc·(厚度 − gap)`，在干净参考中不存在；
+- 打印中，残渣通过**曝光结束、树脂静止时的残余压力**（特征 `stat`）被识别，该测量在粘性瞬态
+  （`tauD`）衰减**之后**进行。
+
+因此粘度在下降和初始化阶段都被正确考虑，而不会产生残渣误报。
 
 ---
 

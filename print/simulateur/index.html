@@ -418,6 +418,27 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     </details>
   </section>
 
+  <section class="panel" aria-label="Multi-plateforme">
+    <span class="section-mark">Multi-plateforme (axe Z partagé)</span>
+    <h2>Plusieurs plateformes sur un seul axe Z</h2>
+    <p class="note">Un seul moteur Z, plusieurs plateformes côte à côte au-dessus d'un écran/bac partagé. La cellule du bras Z voit la <b>somme</b> des forces ; les 4 cellules sous le bac donnent le <b>centre de gravité</b>, qui permet de localiser une plateforme en défaut. Le simulateur mono-plateforme ci-dessus reste inchangé. (Étape 1 : physique par superposition + vue de dessus. Toutes les plateformes partagent la géométrie choisie.)</p>
+    <div class="controls">
+      <div class="ctl"><label for="mpN">Nombre de plateformes <output id="mpNo"></output></label><input id="mpN" type="range" min="2" max="8" step="1" value="4"></div>
+      <div class="ctl"><label for="mpFaultP">Plateforme en défaut</label><select id="mpFaultP"></select></div>
+      <div class="ctl"><label for="mpFault">Type de défaut</label><select id="mpFault">
+        <option value="detach">Pièce décollée</option>
+        <option value="support">Support cassé</option>
+        <option value="residue">Résidu</option>
+        <option value="fep">Film détendu</option>
+      </select></div>
+    </div>
+    <div class="two">
+      <div class="sub-panel"><h3>Pic d'arrachement par couche (somme Z + par plateforme)</h3><canvas id="mpForce" aria-label="Force par couche"></canvas></div>
+      <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
+    </div>
+    <div id="mpVerdict"></div>
+  </section>
+
   <section class="panel" aria-label="Données réelles">
     <span class="section-mark">5 · Données réelles et recalage</span>
     <h2>Charger un enregistrement du banc de mesure</h2>
@@ -1571,7 +1592,86 @@ function renderConv(){if(!PLR)return;const dx=+$('plDx').value,dy=+$('plDy').val
   $('plConv').textContent=c?(c.th===0?T("Plateau parallèle à l'écran (inclinaison sous 0,02°)."):T('Inclinaison estimée : {t}° {d}.',{t:fmt(c.th,2),d:T(DIRS[c.d][0])})):'—'}
 function fillPlDir(){const v=$('plDir').value||'1';$('plDir').innerHTML=DIRS.map((d,i)=>`<option value="${i}">${T(d[0])}</option>`).join('');$('plDir').value=v}
 function renderSel(){renderC1();renderC4();renderStab()}
-function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync()}
+// ---- Multi-plateforme (axe Z partagé) : étape 1 — superposition + vue de dessus ----
+// Additif : ne touche pas au simulateur mono-plateforme. On lance simulate() N fois
+// (même mouvement Z partagé -> mêmes temps), puis on superpose : la cellule Z voit la
+// somme, les 4 cellules du bac donnent le centre de gravité qui localise un défaut.
+let mpTimer=null,mpState=null;
+function mpGrid(n,M){
+  const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
+  const mx=M.vatW*0.1,my=M.vatH*0.1,W=M.vatW-2*mx,H=M.vatH-2*my,cw=W/cols,ch=H/rows,pos=[];
+  for(let k=0;k<n;k++){const c=k%cols,r=(k/cols|0);pos.push({x:mx+cw*(c+0.5),y:my+ch*(rows-1-r+0.5)});}
+  return {pos,cols,rows,cw,ch};
+}
+function fillMpFault(n){
+  const sel=$('mpFaultP');if(!sel)return;const cur=sel.value||'1';
+  let h='<option value="0">'+T('aucune')+'</option>';
+  for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme {k}',{k})+'</option>';
+  sel.innerHTML=h;sel.value=(+cur>=0&&+cur<=n)?cur:'1';
+}
+function mpSchedule(){clearTimeout(mpTimer);mpTimer=setTimeout(computeMulti,120);}
+function computeMulti(){
+  if(!STATE||!STATE.p||!$('mpN'))return;
+  const n=+$('mpN').value;const o=$('mpNo');if(o)o.textContent=n;
+  fillMpFault(n);
+  const fp=+($('mpFaultP').value||0),ft=$('mpFault').value;
+  const M=STATE.p.machine,nl=STATE.p.geom.areas.length,{pos}=mpGrid(n,M),peak=[],Fk=[];
+  const sd=k=>(STATE.p.seed||1)*131+k*17+3;
+  for(let k=0;k<n;k++){
+    const P=clone(STATE.p);P.scen=(fp===k+1)?ft:'normal';P.seed=sd(k);
+    const sim=simulate(P),pk=new Array(nl).fill(0);
+    for(let i=0;i<sim.F.length;i++){const ly=sim.LY[i];if(ly>=0&&ly<nl&&sim.PH[i]===1&&sim.F[i]>pk[ly])pk[ly]=sim.F[i];}
+    peak.push(pk);Fk.push(sim.F);
+  }
+  // Centre de gravité calculé à l'instant où le défaut est le plus visible (max écart au normal),
+  // pondéré par |force| -> robuste pour tous les types de défaut (le résidu agit hors du pic).
+  const bx=pos.reduce((a,p)=>a+p.x,0)/n,by=pos.reduce((a,p)=>a+p.y,0)/n;
+  let cx=bx,cy=by,shift=0;
+  if(fp>0&&ft!=='normal'){
+    const Pb=clone(STATE.p);Pb.scen='normal';Pb.seed=sd(fp-1);
+    const base=simulate(Pb).F,Ff=Fk[fp-1];
+    let ii=0,dm=-1;for(let i=0;i<Ff.length;i++){const dv=Math.abs(Ff[i]-base[i]);if(dv>dm){dm=dv;ii=i;}}
+    let S=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=Math.abs(Fk[k][ii]);S+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
+    if(S>1e-3){cx=sx/S;cy=sy/S;shift=Math.hypot(cx-bx,cy-by);}
+  }
+  mpState={n,fp,ft,pos,nl,peak,M,L:STATE.p.L,cx,cy,bx,by,shift};drawMulti();
+}
+function drawMulti(){
+  const s=mpState;if(!s||!$('mpForce'))return;
+  const {n,fp,pos,nl,peak,M,L,cx,cy,bx,by,shift}=s,faulty=fp>0?fp-1:-1;
+  const sum=new Array(nl).fill(0);for(let l=0;l<nl;l++)for(let k=0;k<n;k++)sum[l]+=peak[k][l];
+  const xs=Array.from({length:nl},(_,l)=>l+1);let ymax=1;for(const v of sum)if(v>ymax)ymax=v;ymax*=1.08;
+  const series=[];
+  for(let k=0;k<n;k++)series.push({x:xs,y:peak[k],c:k===faulty?'--bad':'--muted',w:k===faulty?2:1,a:k===faulty?1:0.45});
+  series.push({x:xs,y:sum,c:'--s-z',w:2.2});
+  const Lf=(faulty>=0&&L>=0&&L<nl)?L:-1;
+  plot($('mpForce'),{h:240,xmin:1,xmax:nl,ymin:0,ymax,ylabel:T("Pic d'arrachement (N)"),xlabel:T('couche'),
+    series,vlines:Lf>=0?[{x:Lf+1,c:'--bad',label:T('défaut')}]:[]});
+  const cv=$('mpTop'),{ctx,w,h}=setup(cv,240);ctx.clearRect(0,0,w,h);
+  const sc=Math.min((w-40)/M.vatW,(h-34)/M.vatH),ox=(w-M.vatW*sc)/2,oy=16,P=(x,y)=>[ox+x*sc,oy+(M.vatH-y)*sc];
+  ctx.strokeStyle=css('--line');ctx.lineWidth=2;ctx.strokeRect(ox,oy,M.vatW*sc,M.vatH*sc);
+  const {cw,ch}=mpGrid(n,M),rw=cw*0.66,rh=ch*0.66;
+  ctx.font=FONT();ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let k=0;k<n;k++){
+    const px=ox+(pos[k].x-rw/2)*sc,py=oy+(M.vatH-(pos[k].y+rh/2))*sc,isF=k===faulty;
+    ctx.fillStyle=css(isF?'--bad':'--band');ctx.globalAlpha=isF?0.5:0.7;ctx.fillRect(px,py,rw*sc,rh*sc);ctx.globalAlpha=1;
+    ctx.strokeStyle=css(isF?'--bad':'--accent');ctx.lineWidth=isF?2:1;ctx.strokeRect(px,py,rw*sc,rh*sc);
+    ctx.fillStyle=css('--ink');const[tx,ty]=P(pos[k].x,pos[k].y);ctx.fillText('#'+(k+1),tx,ty);
+  }
+  const cross=(x,y,col,r)=>{const[a,b]=P(x,y);ctx.strokeStyle=css(col);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a-r,b);ctx.lineTo(a+r,b);ctx.moveTo(a,b-r);ctx.lineTo(a,b+r);ctx.stroke();};
+  if(faulty>=0){const[a,b]=P(bx,by),[c,d]=P(cx,cy);ctx.strokeStyle=css('--s-vat');ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.stroke();}
+  cross(bx,by,'--muted',6);cross(cx,cy,'--s-vat',7);
+  const mm=$('mpMap');
+  if(mm)mm.textContent=faulty>=0
+    ? T("Croix grise : barycentre géométrique (référence). Croix turquoise : centre de gravité à l'instant où le défaut est le plus visible. Un défaut sur la plateforme #{k} décale le centre de gravité de {d} mm (plus le décalage est grand, plus la localisation par les 4 cellules est facile).",{d:fmt(shift,1),k:faulty+1})
+    : T('Aucun défaut : le centre de gravité reste au barycentre.');
+  const vd=$('mpVerdict');
+  if(vd)vd.innerHTML='<div class="chips" style="margin-top:10px">'+
+    '<div><b style="color:var(--s-z)">'+T('Cellule Z (partagée)')+'</b> — '+T("somme des {n} forces : voit qu'une anomalie existe, pas laquelle.",{n})+'</div>'+
+    '<div><b style="color:var(--s-vat)">'+T('4 cellules du bac')+'</b> — '+(faulty>=0?T('le défaut de la plateforme #{k} décale le centre de gravité de {d} mm.',{d:fmt(shift,1),k:faulty+1}):T('centre de gravité centré (pas de défaut).'))+'</div>'+
+    '</div>';
+}
+function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
 function run(){outputs();STATE=runAll(readP());renderAll()}
 let tmr;const deb=()=>{outputs();clearTimeout(tmr);tmr=setTimeout(run,180)};
 $('pm').addEventListener('change',e=>selectPreset('machine',e.target.value));
@@ -1584,6 +1684,7 @@ $('demoRec').addEventListener('click',()=>{showMsg(()=>T("Génération de l'exem
 $('applyFit').addEventListener('click',applyFit);
 $('rsel').addEventListener('input',renderReal);
 ['scen','L','resT','resD','resOff','temp','noise','rate','median','shockRate',...NZ.map(k=>'nz-'+k)].forEach(id=>$(id).addEventListener('input',deb));
+['mpN','mpFaultP','mpFault'].forEach(id=>{const e=$(id);if(e)e.addEventListener('input',mpSchedule)});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
 ['ckT','ckD','ckPos','ckV','ckZ','ckH'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderC5()}));
 ['bcState','bcResin','bcLeak'].forEach(id=>$(id).addEventListener('input',()=>{outputs();renderVat()}));
