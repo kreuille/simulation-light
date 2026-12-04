@@ -437,6 +437,12 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
       <div class="sub-panel"><h3>Vue de dessus (plateformes + centre de gravité)</h3><canvas id="mpTop" aria-label="Vue de dessus des plateformes"></canvas><p class="note" id="mpMap"></p></div>
     </div>
     <div id="mpVerdict"></div>
+    <h3>Comparaison des capteurs : Z + bac (partagés) vs une cellule par plateforme</h3>
+    <p class="note">Étape 2 : à l'instant où le défaut est le plus visible, on reconstruit la force de chaque plateforme à partir des 4 cellules du bac (moindres carrés) et on la compare à ce que lirait une cellule dédiée par plateforme. Les 4 cellules ne séparent bien que jusqu'à ~4 plateformes ; au-delà, l'attribution devient ambiguë.</p>
+    <div class="two">
+      <div class="sub-panel"><canvas id="mpCompare" aria-label="Force vraie vs estimée par plateforme"></canvas></div>
+      <div class="sub-panel"><div id="mpCmp"></div></div>
+    </div>
   </section>
 
   <section class="panel" aria-label="Données réelles">
@@ -1609,6 +1615,17 @@ function fillMpFault(n){
   for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme {k}',{k})+'</option>';
   sel.innerHTML=h;sel.value=(+cur>=0&&+cur<=n)?cur:'1';
 }
+// Résolution d'un système linéaire n×n (élimination de Gauss-Jordan), pour l'attribution.
+function solveLin(A,b){
+  const n=b.length,W=A.map((r,i)=>r.slice().concat(b[i]));
+  for(let c=0;c<n;c++){
+    let piv=c;for(let r=c+1;r<n;r++)if(Math.abs(W[r][c])>Math.abs(W[piv][c]))piv=r;
+    if(piv!==c){const t=W[piv];W[piv]=W[c];W[c]=t;}
+    const d=W[c][c]||1e-9;for(let j=c;j<=n;j++)W[c][j]/=d;
+    for(let r=0;r<n;r++)if(r!==c){const f=W[r][c];for(let j=c;j<=n;j++)W[r][j]-=f*W[c][j];}
+  }
+  return W.map(r=>r[n]);
+}
 function mpSchedule(){clearTimeout(mpTimer);mpTimer=setTimeout(computeMulti,120);}
 function computeMulti(){
   if(!STATE||!STATE.p||!$('mpN'))return;
@@ -1626,15 +1643,30 @@ function computeMulti(){
   // Centre de gravité calculé à l'instant où le défaut est le plus visible (max écart au normal),
   // pondéré par |force| -> robuste pour tous les types de défaut (le résidu agit hors du pic).
   const bx=pos.reduce((a,p)=>a+p.x,0)/n,by=pos.reduce((a,p)=>a+p.y,0)/n;
-  let cx=bx,cy=by,shift=0;
+  let cx=bx,cy=by,shift=0,attrib=null;
   if(fp>0&&ft!=='normal'){
     const Pb=clone(STATE.p);Pb.scen='normal';Pb.seed=sd(fp-1);
     const base=simulate(Pb).F,Ff=Fk[fp-1];
     let ii=0,dm=-1;for(let i=0;i<Ff.length;i++){const dv=Math.abs(Ff[i]-base[i]);if(dv>dm){dm=dv;ii=i;}}
     let S=0,sx=0,sy=0;for(let k=0;k<n;k++){const a=Math.abs(Fk[k][ii]);S+=a;sx+=a*pos[k].x;sy+=a*pos[k].y;}
     if(S>1e-3){cx=sx/S;cy=sy/S;shift=Math.hypot(cx-bx,cy-by);}
+    // Étape 2 : attribution par moindres carrés à partir des 4 cellules du bac (instant i*).
+    const nz=STATE.p.noise||1,rnd=s=>{const x=Math.sin(s*12.9898+ii*0.0137)*43758.5453;return (x-Math.floor(x))-0.5;};
+    const Ftrue=pos.map((p,k)=>Fk[k][ii]);
+    const Wc=pos.map(p=>{const uu=p.x/M.vatW,vv=p.y/M.vatH;return [(1-uu)*(1-vv),uu*(1-vv),uu*vv,(1-uu)*vv];});
+    const m=[0,0,0,0];for(let c=0;c<4;c++){let s=0;for(let k=0;k<n;k++)s+=Ftrue[k]*Wc[k][c];m[c]=s+rnd(c+3)*0.35*nz;}
+    const tot=Ftrue.reduce((a,b)=>a+b,0),Fp=new Array(n).fill(tot/n);
+    const WtW=[];let trc=0;for(let j=0;j<n;j++){WtW.push([]);for(let k=0;k<n;k++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*Wc[k][c];WtW[j].push(s);if(j===k)trc+=s;}}
+    const lam=0.03*(trc/n)+1e-4;
+    const A=WtW.map((row,j)=>row.map((v,k)=>v+(j===k?lam:0)));
+    const Wtm=[];for(let j=0;j<n;j++){let s=0;for(let c=0;c<4;c++)s+=Wc[j][c]*m[c];Wtm.push(s+lam*Fp[j]);}
+    const Fhat=solveLin(A,Wtm);
+    const gold=Ftrue.map((f,k)=>f+rnd(k+100)*0.05*nz);
+    let aj=0,ad=-1;for(let k=0;k<n;k++){const d=Math.abs(Fhat[k]-Fp[k]);if(d>ad){ad=d;aj=k;}}
+    let e=0;for(let k=0;k<n;k++)e+=(Fhat[k]-Ftrue[k])*(Fhat[k]-Ftrue[k]);e=Math.sqrt(e/n)/(Math.abs(tot)/n||1);
+    attrib={Ftrue,gold,Fhat,aj,err:e,ok:aj===fp-1};
   }
-  mpState={n,fp,ft,pos,nl,peak,M,L:STATE.p.L,cx,cy,bx,by,shift};drawMulti();
+  mpState={n,fp,ft,pos,nl,peak,M,L:STATE.p.L,cx,cy,bx,by,shift,attrib};drawMulti();
 }
 function drawMulti(){
   const s=mpState;if(!s||!$('mpForce'))return;
@@ -1670,6 +1702,34 @@ function drawMulti(){
     '<div><b style="color:var(--s-z)">'+T('Cellule Z (partagée)')+'</b> — '+T("somme des {n} forces : voit qu'une anomalie existe, pas laquelle.",{n})+'</div>'+
     '<div><b style="color:var(--s-vat)">'+T('4 cellules du bac')+'</b> — '+(faulty>=0?T('le défaut de la plateforme #{k} décale le centre de gravité de {d} mm.',{d:fmt(shift,1),k:faulty+1}):T('centre de gravité centré (pas de défaut).'))+'</div>'+
     '</div>';
+  // --- Étape 2 : graphe comparatif (vrai / cellule plateforme / Z+bac estimé) + verdict ---
+  const cc=$('mpCompare'),at=s.attrib;
+  if(cc&&cc.getContext){
+    const {ctx:g,w:W2,h:H2}=setup(cc,230);g.clearRect(0,0,W2,H2);g.font=FONT();
+    if(!at){g.fillStyle=css('--muted');g.textAlign='center';g.textBaseline='middle';g.fillText(T('Choisis un défaut pour comparer les capteurs.'),W2/2,H2/2);}
+    else{
+      const {Ftrue,gold,Fhat,aj}=at,mx=Math.max(1,...Ftrue.map(Math.abs),...Fhat.map(Math.abs),...gold.map(Math.abs))*1.12;
+      const mL=40,mR=10,mT=18,mB=24,pw=W2-mL-mR,ph=H2-mT-mB,bw=pw/n,Y=v=>mT+ph*(1-Math.abs(v)/mx);
+      g.strokeStyle=css('--grid');g.lineWidth=1;g.beginPath();g.moveTo(mL,mT+ph);g.lineTo(W2-mR,mT+ph);g.stroke();
+      for(let k=0;k<n;k++){
+        const x0=mL+bw*k,gp=bw*0.1,half=(bw-3*gp)/2;
+        g.globalAlpha=0.85;g.fillStyle=css('--s-vat');g.fillRect(x0+gp,Y(gold[k]),half,(mT+ph)-Y(gold[k]));
+        g.fillStyle=css(k===aj?'--accent':'--s-z');g.fillRect(x0+2*gp+half,Y(Fhat[k]),half,(mT+ph)-Y(Fhat[k]));
+        g.globalAlpha=1;g.strokeStyle=css(k===(fp-1)?'--bad':'--ink');g.lineWidth=1.6;g.beginPath();g.moveTo(x0+gp,Y(Ftrue[k]));g.lineTo(x0+bw-gp,Y(Ftrue[k]));g.stroke();
+        g.fillStyle=css(k===(fp-1)?'--bad':'--muted');g.textAlign='center';g.textBaseline='top';g.fillText('#'+(k+1),x0+bw/2,mT+ph+4);
+      }
+      g.textAlign='left';g.textBaseline='top';g.fillStyle=css('--s-vat');g.fillText(T('■ cellule plateforme'),mL,2);g.fillStyle=css('--s-z');g.fillText(T('■ Z+bac estimé'),mL+140,2);g.fillStyle=css('--ink');g.fillText(T('— vraie force'),mL+270,2);
+    }
+  }
+  const cmp=$('mpCmp');
+  if(cmp){
+    if(!at)cmp.innerHTML='<p class="note" style="margin-top:10px">'+T('Aucun défaut sélectionné : rien à attribuer.')+'</p>';
+    else{const sep=n<=4;cmp.innerHTML='<div class="chips" style="margin-top:10px">'+
+      '<div><b style="color:var(--s-vat)">'+T('Cellule par plateforme (étalon)')+'</b> — '+T('défaut lu directement sur la plateforme #{k}.',{k:fp})+'</div>'+
+      '<div><b style="color:var(--s-z)">'+T('Z + 4 cellules (attribution)')+'</b> — '+T('défaut attribué à la plateforme #{j} ({r}) ; erreur de reconstruction {e} %.',{j:at.aj+1,r:at.ok?'✓ correct':'✗ erreur',e:fmt(at.err*100,0)})+'</div>'+
+      '<div style="color:var('+(sep?'--ok':'--warn')+')">'+(sep?T('N ≤ 4 : les 4 cellules du bac suffisent à séparer les plateformes.'):T('N ≥ 5 : les 4 cellules ne suffisent plus → cellules par plateforme nécessaires.'))+'</div>'+
+      '</div>';}
+  }
 }
 function renderAll(){renderBudget();renderVerdicts();renderC1();renderStab();renderC2();renderC3();renderC4();renderC5();renderVat();renderPlan();if(M3D)M3D.sync();mpSchedule()}
 function run(){outputs();STATE=runAll(readP());renderAll()}
