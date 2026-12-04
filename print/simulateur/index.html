@@ -1840,7 +1840,7 @@ function setView(v){
   $('tabMulti').classList.toggle('on',!mono);$('tabMulti').setAttribute('aria-selected',!mono);
   document.querySelectorAll('[data-only]').forEach(el=>{el.hidden=(el.dataset.only!==v);});
   if(mono){mpAnalyze=0;}
-  else{const n=+($('mpN')?$('mpN').value:4);if($('mpPlates')&&$('mpPlates').querySelectorAll('.mp-fault').length!==n)buildPlates(n);if(mpAnalyze<1)mpAnalyze=1;renderMpTabs(n);}
+  else{const n=+($('mpN')?$('mpN').value:4);if($('mpPlates')&&$('mpPlates').querySelectorAll('.mp-fault').length!==n)buildPlates(n);if(mpAnalyze<1)mpAnalyze=mpFirstFaulty();if(mpAnalyze>n)mpAnalyze=n;renderMpTabs(n);}
   run();
 }
 // Libellés des onglets de vue (traduits à chaque changement de langue).
@@ -1862,6 +1862,8 @@ const MP_SIZES=[['0.6','0,6×'],['0.8','0,8×'],['1','1×'],['1.25','1,25×'],['
 // Défauts dont la couche d'apparition est réglable (les autres : normal/align = aucune, residue0 = dès le départ).
 const LAYER_FAULTS=['detach','support','residue','fep'];
 function mpDefLayer(){const nl=(STATE&&STATE.p&&STATE.p.geom)?STATE.p.geom.areas.length:60;return Math.max(5,Math.min(nl-5,Math.round(nl/2)));}
+// Première plateforme en défaut (1-based), ou 1 si toutes saines : sert à pointer l'analyse sur un défaut.
+function mpFirstFaulty(){const i=mpFaults.findIndex(f=>f&&f!=='normal');return i>=0?i+1:1;}
 // Éditeur par plateforme (défaut + taille + couche), régénéré quand N change.
 function buildPlates(n){
   const box=$('mpPlates');if(!box)return;mpFaults.length=n;mpSizes.length=n;mpLayers.length=n;
@@ -2183,7 +2185,10 @@ if($('mpPlates')){
   let mpDeb;const mpRun=()=>{clearTimeout(mpDeb);mpDeb=setTimeout(()=>{renderMpTabs(mpFaults.length);run();},180);};
   const mpLayerMax=()=>{const nl=(mpBaseP&&mpBaseP.geom)?mpBaseP.geom.areas.length:(STATE&&STATE.p&&STATE.p.geom?STATE.p.geom.areas.length:60);return Math.max(2,nl-1);};
   $('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;
-    if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;const ly=t.parentNode.querySelector('.mp-layer');if(ly)ly.disabled=!LAYER_FAULTS.includes(t.value);renderMpTabs(mpFaults.length);run();}
+    if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;const ly=t.parentNode.querySelector('.mp-layer');if(ly)ly.disabled=!LAYER_FAULTS.includes(t.value);
+      // Pointer l'analyse détaillée sur la plateforme qu'on vient de mettre en défaut (sinon rester sur un défaut existant).
+      if(t.value&&t.value!=='normal')mpAnalyze=k+1;else mpAnalyze=mpFirstFaulty();
+      renderMpTabs(mpFaults.length);run();}
     else if(t.classList.contains('mp-size')){mpSizes[k]=t.value;mpRun();}
     else if(t.classList.contains('mp-layer')){const v=+t.value;if(isFinite(v)&&v>0){mpLayers[k]=v;}mpRun();}});
   $('mpPlates').addEventListener('change',e=>{const t=e.target;if(!t.classList.contains('mp-layer'))return;
