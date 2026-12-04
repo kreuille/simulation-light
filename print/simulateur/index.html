@@ -210,6 +210,11 @@ details ul{font-size:13.5px;color:var(--muted);margin:8px 0 0;padding-left:18px}
     <p class="note">Niveau efficace (RMS) de chaque parasite vu par chaque capteur, après la moyenne interne du HX711. À 10 mesures/s, le HX711 moyenne sur 100 ms : le 50 Hz disparaît et le ventilateur est écrasé, mais le pic d'arrachement est lissé.</p>
   </section>
 
+  <div id="mpTopBadge" hidden style="margin:10px 0;padding:10px 14px;border-radius:10px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span id="mpTopBadgeText" style="flex:1;min-width:220px;color:var(--ink);font-size:14px"></span>
+    <button id="mpTopBack" type="button" class="ghost">Revenir à la vue mono</button>
+  </div>
+
   <span class="section-mark">4 · Résultats de la simulation</span>
   <section class="verdicts" id="verdicts" aria-label="Résultats de détection des pannes"></section>
 
@@ -1177,6 +1182,8 @@ Object.assign(I18N,{
 "plateforme #{k}":["platform #{k}","平台 #{k}"],
 "Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.":["Every analysis panel on the page (above: sensor cards, curves, settling, peel peak, compression, residue, vat, flatness, machine view) now shows platform #{k}. Its fault and size are set in the editor above.","页面上所有分析面板（上方：传感器卡片、曲线、稳定、剥离峰值、压缩、残留、料槽、平整度、机器视图）现在显示平台 #{k}。其故障和尺寸在上方编辑器中设置。"],
 "Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.":["Pick a platform to recompute the whole page for it (same panels as single mode). “— single view” keeps the shared configuration.","选择一个平台以在整页上为其重新计算（与单平台模式相同的面板）。“— 单视图”保持共享配置。"],
+"Revenir à la vue mono":["Back to single view","返回单视图"],
+"Analyse en cours : plateforme #{k} (mode multi-plateforme, axe Z partagé). Tous les panneaux ci-dessous (profils, scénario, résultats, courbes, stabilisation, bac, vue machine) montrent CETTE plateforme.":["Now analysing: platform #{k} (multi-platform mode, shared Z axis). Every panel below (profiles, scenario, results, curves, settling, vat, machine view) shows THIS platform.","正在分析：平台 #{k}（多平台模式，共享 Z 轴）。下方所有面板（配置、场景、结果、曲线、稳定、料槽、机器视图）均显示该平台。"],
 "Défaut et taille de chaque plateforme (défauts simultanés possibles) :":["Fault and size of each platform (simultaneous faults allowed):","每个平台的故障与尺寸（可同时发生故障）："],
 "Pic d'arrachement par couche (somme Z + par plateforme)":["Peel peak per layer (Z sum + per platform)","逐层剥离峰值（Z 总和 + 各平台）"],
 "Vue de dessus (plateformes + centre de gravité)":["Top view (platforms + center of gravity)","俯视图（平台 + 重心）"],
@@ -1684,17 +1691,25 @@ function fillMpAnalyze(n){
   for(let k=1;k<=n;k++)h+='<option value="'+k+'">'+T('plateforme #{k}',{k})+'</option>';
   sel.innerHTML=h;sel.value=String(cur>=0&&cur<=n?cur:0);
 }
-// Bannière rappelant quelle plateforme les panneaux d'analyse concernent.
+// Bannière + bandeau haut rappelant quelle plateforme les panneaux d'analyse concernent.
 function mpBanner(){
-  const el=$('mpAnalyzeBanner');if(!el)return;
-  if(mpAnalyze>0)el.innerHTML='🔍 '+T("Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
-  else el.innerHTML=T("Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.");
+  const el=$('mpAnalyzeBanner'),badge=$('mpTopBadge'),bt=$('mpTopBadgeText'),back=$('mpTopBack');
+  if(back)back.textContent=T('Revenir à la vue mono');
+  if(mpAnalyze>0){
+    if(el)el.innerHTML='🔍 '+T("Tous les panneaux d'analyse de la page (plus haut : cartes capteurs, courbes, stabilisation, pic d'arrachement, compression, résidu, bac, planéité, vue machine) concernent la plateforme #{k}. Son défaut et sa taille se règlent dans l'éditeur ci-dessus.",{k:mpAnalyze});
+    if(badge)badge.hidden=false;
+    if(bt)bt.innerHTML='🔍 '+T("Analyse en cours : plateforme #{k} (mode multi-plateforme, axe Z partagé). Tous les panneaux ci-dessous (profils, scénario, résultats, courbes, stabilisation, bac, vue machine) montrent CETTE plateforme.",{k:mpAnalyze});
+  }else{
+    if(el)el.innerHTML=T("Choisis une plateforme pour recalculer toute la page sur cette plateforme (mêmes panneaux que le mode mono). « — vue mono » garde la configuration partagée.");
+    if(badge)badge.hidden=true;
+  }
 }
-// Choisit la plateforme analysée : met à jour le sélecteur, synchronise le défaut affiché et recalcule.
+// Choisit la plateforme analysée : met à jour le sélecteur, synchronise le défaut affiché, recalcule et remonte à l'analyse.
 function setAnalyze(k){
   mpAnalyze=k;const sel=$('mpAnalyze');if(sel)sel.value=String(k);
   if(k>0&&mpFaults[k-1]&&$('scen')){$('scen').value=mpFaults[k-1];outputs();}
   mpBanner();run();
+  if(k>0){const b=$('mpTopBadge');if(b&&b.scrollIntoView)try{b.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){b.scrollIntoView();}}
 }
 function mpGrid(n,M){
   const cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols);
@@ -1869,6 +1884,7 @@ $('rsel').addEventListener('input',renderReal);
 if($('mpN'))$('mpN').addEventListener('input',()=>{buildPlates(+$('mpN').value);if(mpAnalyze>0)run();else mpSchedule();});
 if($('mpPlates'))$('mpPlates').addEventListener('input',e=>{const t=e.target,k=+t.dataset.k;if(t.classList.contains('mp-fault')){mpFaults[k]=t.value;if(mpAnalyze===k+1&&$('scen')){$('scen').value=t.value;outputs();}}else if(t.classList.contains('mp-size'))mpSizes[k]=t.value;if(mpAnalyze>0)run();else mpSchedule();});
 if($('mpAnalyze'))$('mpAnalyze').addEventListener('input',()=>setAnalyze(+$('mpAnalyze').value));
+if($('mpTopBack'))$('mpTopBack').addEventListener('click',()=>setAnalyze(0));
 // En mode drill-down, le scénario en haut pilote le défaut de la plateforme analysée (et inversement).
 $('scen').addEventListener('input',()=>{if(mpAnalyze>0){mpFaults[mpAnalyze-1]=$('scen').value;const s=document.querySelector('.mp-fault[data-k="'+(mpAnalyze-1)+'"]');if(s)s.value=$('scen').value;}});
 $('sel').addEventListener('input',()=>{outputs();renderSel()});
